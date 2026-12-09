@@ -74,8 +74,11 @@ Otomatik test edilemeyen davranışlar. Her sürümden önce gerçek makinede.
 
 ## Görünüm (macOS 26 ve üzeri)
 - [ ] Şeridin kendisi, kartlar, sekmeler, arama kutusu ve kart üstü
-      kontroller cam görünümünde. Açık (beyaz) bir zemin üzerinde bile metin
-      okunur olmalı.
+      kontroller cam görünümünde. Cam arkasını geçirmeli: arkadaki duvar
+      kağıdının ya da pencerenin rengi şeritte seçilmeli (opak koyu bir dolgu
+      olmamalı).
+- [ ] Açık (beyaz) bir sayfanın üstünde gövde metni okunur olmalı; küçük
+      etiketler soluklaşabilir.
 - [ ] Önizleme açıkken şerit soluk griye dönmemeli: tek başınayken olduğu gibi
       canlı görünmeli.
 - [ ] Elde macOS 14/15 varsa: görünüm 0.2.0 ile birebir aynı olmalı.

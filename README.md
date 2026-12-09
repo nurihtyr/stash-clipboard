@@ -17,8 +17,10 @@ before anyone reads them over your shoulder.
 
 <img src="docs/images/preview.png" alt="Space opens the selected card in a large preview that rises from the strip as one sheet, its whole text readable and selectable">
 
-On macOS 26 and later the strip is drawn with the system's Liquid Glass; on
-macOS 14–15 it keeps the solid 0.2.0 look.
+On macOS 26 and later the strip is drawn with the system's Liquid Glass and
+takes the colour of whatever is behind it; a light scrim under the glass and a
+subtle halo on the text keep it readable. On macOS 14–15 it keeps the solid 0.2.0
+look.
 
 ## Why it exists
 
