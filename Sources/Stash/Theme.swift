@@ -8,22 +8,40 @@ enum Theme {
     static let cardStroke = Color.white.opacity(0.11)
     static let cardFillSelected = Color.white.opacity(0.17)
     static let cardStrokeSelected = Color.white.opacity(0.45)
-    static let label = Color(red: 0xA9/255, green: 0x9F/255, blue: 0xC0/255)
-    static let body = Color(red: 0xCD/255, green: 0xC6/255, blue: 0xDC/255)
+
+    /// Gövde metni. Camda eskisinden aydınlık: cam saydam olduğu için metnin
+    /// kendisi yeterince açık olmalı (bkz. `View.glassText`). Camın olmadığı
+    /// sistemlerde 0.2.0'daki renk.
+    static let body: Color = {
+        if #available(macOS 26.0, *) {
+            return Color(red: 0xE9/255, green: 0xE5/255, blue: 0xF1/255)
+        }
+        return Color(red: 0xCD/255, green: 0xC6/255, blue: 0xDC/255)
+    }()
+    /// Tür etiketi, kaynak adı, ipuçları. Gövde metninden bir tık koyu.
+    static let label: Color = {
+        if #available(macOS 26.0, *) {
+            return Color(red: 0xBE/255, green: 0xB4/255, blue: 0xD6/255)
+        }
+        return Color(red: 0xA9/255, green: 0x9F/255, blue: 0xC0/255)
+    }()
 
     /// Panellerin ortak arka planı (camın olmadığı sistemlerde): şerit ve
     /// büyük önizleme aynı degradeyi paylaşıyor ki ikisi bir uygulamanın
     /// parçası gibi görünsün.
     static let panelGradient = LinearGradient(colors: [Theme.panelTop, Theme.panelBottom],
                                               startPoint: .topLeading, endPoint: .bottomTrailing)
-    /// Cam panellerin tonu. Tintsiz cam arkası açıkken açılıyor ve üzerindeki
-    /// açık metin okunmuyordu; koyu mor ton paneli Stash'in renginde tutuyor.
-    static let glassTint = Color(red: 0x30/255, green: 0x26/255, blue: 0x44/255)
-    /// Cam panelin altındaki karartma. Cam kendi başına beyaz bir arka planda
-    /// gövde metnini 5,5:1, 10pt'lik etiketleri 3,7:1'e düşürüyordu; %30
-    /// karartmayla 6,5:1 ve 4,3:1 (ekran görüntüsünden ölçüldü). Arkadaki
-    /// içerik camdan yine seçiliyor, koyulaştırılmış hâliyle.
-    static let glassScrim = 0.3
+
+    /// Camın altındaki hafif karartma.
+    ///
+    /// Cam kendi başına arkasını olduğu gibi geçiriyor: düz beyaz bir zeminde
+    /// orta griye dönüyor ve üstündeki açık metin 2,2:1'e düşüyor (ekran
+    /// görüntüsünden ölçüldü). %25 karartma bunu gövde metninde 3,9:1'e,
+    /// etiketlerde 2,5:1'e taşıyor; gerisini metnin halesi kapatıyor (bkz.
+    /// `View.glassText`). Oran bilerek düşük: camı koyu bir tona boyayıp
+    /// %30 karartmak 0.3.0'da şeridi opak, "koyu tema" gibi gösteriyordu;
+    /// arkadaki duvar kağıdının rengi içinden geçmiyordu.
+    static let glassScrim = 0.25
 
     static let cardWidth: CGFloat = 162
     static let cardHeight: CGFloat = 200
@@ -53,20 +71,19 @@ enum Theme {
 
 /// Şeridin ve büyük önizlemenin kendi yüzeyi.
 ///
-/// macOS 26+'da tonlu Liquid Glass: arka plan içerik seçiliyor, kenarlarda
-/// ışık kırılıyor. Daha eskisinde opak degrade.
+/// macOS 26+'da sistemin Liquid Glass'ı, TONLAMADAN: arka plan camdan geçiyor,
+/// duvar kağıdının ya da arkadaki pencerenin rengi şeride vuruyor. Cam koyu
+/// şemada çiziliyor (`withDarkGlassScheme`); üstündeki metin o yüzden açık.
 struct PanelSurface<S: InsettableShape>: ViewModifier {
     var shape: S
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            // Karartma camın ALTINDA (bkz. Theme.glassScrim): cam yine arkadaki
-            // içeriği görüyor. Camın ÜSTÜNE bir dolgu olsaydı camı örter,
-            // kenar ışığını da söndürürdü.
+            // Karartma camın ALTINDA: cam yine arkadaki içeriği görüyor.
             content
                 .background(Color.black.opacity(Theme.glassScrim), in: shape)
-                .glassEffect(.regular.tint(Theme.glassTint), in: shape)
+                .glassEffect(.regular, in: shape)
         } else {
             content.background(Theme.panelGradient)
         }
@@ -107,6 +124,25 @@ extension View {
     func inGlassContainer() -> some View {
         if #available(macOS 26.0, *) {
             GlassEffectContainer { self }
+        } else {
+            self
+        }
+    }
+
+    /// Camın üstündeki metnin halesi.
+    ///
+    /// Cam tonlanmıyor; arkası ne kadar açıksa açık metin o kadar az ayrışıyor.
+    /// Düz beyaz bir zeminde tonlanmamış cam orta griye dönüyor ve 12pt'lik
+    /// gövde metni 2,2:1'e düşüyordu (ekran görüntüsünden ölçüldü). Camı
+    /// koyulaştırarak bunu kapatmak camı opaklaştırıyordu: şerit koyu mor bir
+    /// "koyu tema" gibi görünüyordu. Hale ise metnin hemen bitişiğinde iş
+    /// görüyor, cam saydam kalıyor — Dock'taki uygulama adlarındaki aynı
+    /// hareket: düz beyaz zeminde yakın çekimle doğrulandı, gövde metni net
+    /// okunuyor. Camın olmadığı sistemlerde dokunulmuyor.
+    @ViewBuilder
+    func glassText() -> some View {
+        if #available(macOS 26.0, *) {
+            shadow(color: .black.opacity(0.8), radius: 1.5, y: 0.5)
         } else {
             self
         }

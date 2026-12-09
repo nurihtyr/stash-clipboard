@@ -44,6 +44,7 @@ struct StripView: View {
         HStack(spacing: 12) {
             Text("Stash").font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white).kerning(0.5)
+                .glassText()
             ForEach(tabs, id: \.self) { entry in
                 tabTitle(entry)
             }
@@ -54,11 +55,13 @@ struct StripView: View {
                      ? "Nothing copied yet."
                      : "No matching cards.")
                     .font(.system(size: 12)).foregroundStyle(Theme.label)
+                    .glassText()
             } else {
                 // Sağ tık menüsü, Space önizlemesi ve ⌘C kendiliğinden
                 // keşfedilmiyor; şeridin boş duran sağ ucunda üç kısa ipucu.
                 Text("right-click a card for more · Space previews · ⌘C copies")
                     .font(.system(size: 11)).foregroundStyle(Theme.label.opacity(0.85))
+                    .glassText()
             }
         }
         .padding(.horizontal, 22)
@@ -75,6 +78,7 @@ struct StripView: View {
             .font(.system(size: 12))
             .padding(.horizontal, 13).padding(.vertical, 4)
             .foregroundStyle(selected ? .white : Theme.body)
+            .glassText()
             .controlSurface(Capsule(), fill: Color.white.opacity(0.1),
                             filled: selected ? Theme.accent : nil)
             .onTapGesture {
@@ -97,11 +101,13 @@ struct StripView: View {
                 Text("just start typing to search")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.label)
+                    .glassText()
             } else {
                 Text(model.query)
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.body)
                     .lineLimit(1)
+                    .glassText()
                 // Metin canlı bir giriş olduğunu belli etsin diye yanıp
                 // sönen bir imleç: gerçek bir NSTextField olmadığından tek
                 // "bu düzenlenebilir" sinyali bu.

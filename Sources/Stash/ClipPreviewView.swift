@@ -39,6 +39,7 @@ struct ClipPreviewView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             footer
         }
+        .glassText()
     }
 
     private var header: some View {

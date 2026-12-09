@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 — yayınlanmadı
+
+**Değişti — cam artık gerçekten saydam (macOS 26+).** 0.3.0'da şeridin camı koyu
+mor bir tona boyanıp altından %30 karartılıyordu. Sonuç opak, "koyu tema" gibi bir
+şeritti: arkadaki duvar kağıdının rengi içinden geçmiyordu. Ton kaldırıldı,
+karartma %25'e indi; şerit artık arkasını geçiriyor. Okunabilirlik camı
+koyulaştırmak yerine metne verildi: gövde metni ve etiketler aydınlatıldı, her
+metin ince bir koyu hale taşıyor (Dock'taki uygulama adlarındaki gibi). Ölçüm:
+tonlanmamış cam düz beyaz bir zeminde orta griye dönüyor ve üstündeki açık metni
+2,2:1'e düşürüyordu; %25 karartmayla 3,9:1, haleyle okunur (yakın çekimle
+doğrulandı). macOS 14–15'e dokunulmadı.
+
 ## 0.3.0
 
 **Yeni — kartın tamamı yerine bir parçasını al.** Kart içindeki metin artık

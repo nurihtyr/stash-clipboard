@@ -54,10 +54,12 @@ struct ClipCardView: View {
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .kerning(0.6)
                     .foregroundStyle(Theme.label)
+                    .glassText()
                 Spacer()
                 if clip.isSensitive, !revealed {
                     Text("double-click to reveal")
                         .font(.system(size: 9)).foregroundStyle(Theme.label.opacity(0.7))
+                        .glassText()
                 }
                 // Kontroller görünürken bu ikonun yerini oradaki sabitle
                 // düğmesi alır — o düğme dolu/boş ikonuyla zaten aynı durumu
@@ -74,6 +76,7 @@ struct ClipCardView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.label.opacity(0.8))
                     .lineLimit(1)
+                    .glassText()
             }
         }
         .padding(12)
@@ -220,6 +223,7 @@ struct ClipCardView: View {
                 // Budanmış veya kayıp görsel: kart yalan söylemesin.
                 Text("image no longer kept")
                     .font(.system(size: 11)).foregroundStyle(Theme.label)
+                    .glassText()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         } else {
@@ -253,6 +257,7 @@ struct ClipCardView: View {
         Text(displayText)
             .font(.system(size: 12.5))
             .foregroundStyle(Theme.body)
+            .glassText()
             .lineLimit(6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
