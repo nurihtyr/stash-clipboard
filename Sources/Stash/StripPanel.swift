@@ -71,7 +71,14 @@ final class StripPanel: NSPanel {
             // bir sonraki kısayol basışı onu "kapatıyor": kullanıcı için şerit
             // bir daha hiç açılmıyor, üstelik menüden de açılmıyor. Ekranı
             // uyutup uyandırarak birebir üretildi.
-            self?.setFrame(frame, display: true)
+            //
+            // `assumeIsolated`: tamamlanma bloğu SDK'da nonisolated imzalı,
+            // ama AppKit onu her zaman ana iş parçacığında çağırıyor —
+            // `setFrame`i bir tur sonraya ertelemek "son kare garanti" sözünü
+            // zayıflatırdı, senkron ve doğru iş parçacığında kalmalı.
+            MainActor.assumeIsolated {
+                self?.setFrame(frame, display: true)
+            }
         })
         installDismissMonitor()
     }
