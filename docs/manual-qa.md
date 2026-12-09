@@ -25,6 +25,51 @@ Otomatik test edilemeyen davranışlar. Her sürümden önce gerçek makinede.
       kalmalı — yapıştırma yerine panoya kopyalamaya düşmeli. İzni listeden
       kaldırıp yeniden eklemek düzeltmeli.
 
+## Sağ tık menüsü
+- [ ] Bir kartın METNİNİN üstünde sağ tıkla. Copy, Preview, Pin/Unpin, Move
+      to Shelf, Delete içeren menü açılmalı — sistemin Cut/Copy/Font menüsü
+      değil.
+- [ ] Kartın boş yerinde (kaynak adının altı) sağ tıkla: aynı menü.
+- [ ] Seçili OLMAYAN bir karta sağ tıklayıp Pin: o kart sabitlenmeli, seçili
+      kart (vurgu) değişmemeli.
+- [ ] Menüden Preview: o kartın önizlemesi açılmalı.
+- [ ] Menüden Move to Shelf → New Shelf…: ad soran pencere açılmalı, raf
+      oluşmalı ve kart ona taşınmalı.
+- [ ] Menü açıkken Esc: yalnızca menü kapanmalı, şerit açık kalmalı; hemen
+      ardından ok tuşu çalışmalı.
+
+## Büyük önizleme
+- [ ] Bir kart seçip Space: önizleme şeridin hemen üstünde, şeritle aynı
+      eksende açmalı. Şeridin başlığı "right-click a card for more · Space
+      previews · ⌘C copies".
+- [ ] Uzun bir metin: kaydırılabilmeli. Bir görsel: tam boy, oranı bozulmadan.
+- [ ] Space ya da Esc: önizleme kapanmalı, ok tuşları ve arama hemen çalışmalı.
+- [ ] ↵: yapıştırıp önizlemeyi ve şeridi kapatmalı; öndeki uygulama önde
+      kalmalı. ⌥↵ süzgeçlerle yapıştırmalı.
+- [ ] Önizlemede metin sürükle-seç, ⌘C: panoya parça gelmeli, "kopyalandı"
+      sesi çalmalı, iki pencere de kapanmalı. Seçim olmadan ⌘C: kartın tamamı.
+- [ ] Arama yazarken Space: boşluk yazmalı, önizleme AÇILMAMALI.
+- [ ] Hassas (maskeli) bir kartın önizlemesi: içerik nokta olarak gelmeli,
+      Reveal düğmesi açığa çıkarmalı. Kapayıp yeniden açınca yine maskeli.
+
+## Metin seçme ve ⌘C
+- [ ] Bir kartın metnini sürükle: parça vurgulanmalı, seçili kart değişmemeli.
+      ⌘C: panoya parça gelmeli, şerit kapanmalı.
+- [ ] Seçim dururken bir harf yaz: aramaya gitmeli. Ok tuşu: kartlar arasında
+      gezmeli VE metin seçimi silinmeli; ardından ⌘C kartın tamamını kopyalamalı.
+- [ ] Kartın metnine TEK tık: kart seçilmeli (vurgu ona geçmeli). ⌘C: kartın
+      tamamı.
+- [ ] Maskeli kart seçilememeli; çift tık açığa çıkarmalı; açığa çıktıktan
+      sonra seçilebilmeli.
+- [ ] Hover'daki pin ve ⋯ düğmeleri çalışmalı; düğmeye basmak seçili kartı
+      değiştirmemeli.
+- [ ] İki kartta art arda seçim yapıp ⌘C: en son dokunulan parça gelmeli.
+
+## Görünüm (macOS 26 ve üzeri)
+- [ ] Sekmeler, arama kutusu ve kart üstü kontroller cam görünümünde; kartlar
+      ve arka plan 0.2.0'daki gibi.
+- [ ] Elde macOS 14/15 varsa: görünüm 0.2.0 ile birebir aynı olmalı.
+
 ## Kısayol çakışması
 - [ ] ⌥⌘V'yi kullanan başka bir uygulama açıkken Stash'i başlat. Uyarı
       penceresi çıkmalı, sessiz kalmamalı.

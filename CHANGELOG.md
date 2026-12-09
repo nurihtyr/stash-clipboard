@@ -1,8 +1,66 @@
 # Changelog
 
-## Yayımlanmamış
+## 0.3.0
 
-**Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.** Belirti
+**Yeni — kartın tamamı yerine bir parçasını al.** Kart içindeki metin artık
+seçilebilir: sürükle, ⌘C. Seçim yokken ⌘C seçili kartın tamamını panoya
+kopyalıyor ve şeridi kapatıyor; yapıştırmıyor, ⌘V'ye sen basıyorsun.
+"Kopyalandı" sesi de kopyalamanın sesi, yapıştırmanın değil. Maskeli kart
+açığa çıkarılmadan seçilemiyor. Fareyle iki hareket birbirine karışmıyor: tek
+tık kartı seçiyor, sürükleme yalnızca metni. Başka karta geçmek (ok tuşu ya da
+tıklama) metin seçimini siliyor — ⌘C, bir önceki karttan kalan bir parçayı
+kopyalayamaz. İki kartta birden seçim kalırsa en son dokunulan kopyalanıyor.
+
+**Yeni — Space ile büyük önizleme.** Seçili kart şeridin üstünde, şeritle aynı
+eksende açılıyor: uzun metin kaydırılır ve seçilebilir, görsel tam boy ve oranı
+bozulmadan görünür. Space ya da Esc kapatır ve klavyeyi şeride geri verir, ↵
+yapıştırır (⌥↵ süzgeçlerle), ⌘C seçimi kopyalar — seçim yoksa kartın tamamını.
+Arama yazarken Space boşluk yazmaya devam ediyor. Hassas içerik önizlemede de
+maskeli açılıyor.
+
+**Yeni — sağ tık menüsü.** Kartın herhangi bir yerinde: Copy, Preview, Pin /
+Unpin, Move to Shelf, Delete. Hover kontrollerindeki ilke aynen geçerli: menü
+tıklanan kart üzerinde çalışır, seçili kart üzerinde değil.
+
+**Yeni — macOS 26 ve üzerinde Liquid Glass.** Sekme kapsülleri, arama kutusu ve
+kart üstü kontroller cam yüzeye geçti. Kartlar ve arka plan aynı; macOS 14–15'te
+bu yüzeyler 0.2.0'daki dolgusuyla kalıyor.
+
+Bu üçü gerçek paneller üzerinde sentetik fare ve klavye olaylarıyla doğrulandı.
+Sırasında seçilebilir metnin açtığı üç sorun bulundu ve kapatıldı; hiçbiri
+0.2.0'da yoktu, üçü de bu sürümde yaşanmış olurdu:
+
+- Metin seçilince o metnin görünümü klavyeyi ele geçiriyordu: yazma aramaya
+  gitmiyor, ok tuşları gezmiyor, Space ve Esc hiçbir şey yapmıyordu. Her iki
+  panel de tuşları artık yanıt zincirine düşmeden önce alıyor.
+- Kartın metnine tek tıklamak kartı seçmiyordu (seçilebilir metin tıklamayı
+  yutuyordu). Metnin kendisine takılan eşzamanlı hareket tıklamayı görüyor,
+  sürüklemeyi görmüyor.
+- Metnin üstünde sağ tık sistem metin menüsünü (Cut, Copy, Font, …) açıyordu.
+  Sağ tık artık doğrudan kök görünüme gidiyor; SwiftUI menüyü tıklanan yere
+  göre kurduğu için doğru kartın menüsü açılıyor.
+
+⌘C'nin "seçim var mı" sorusu AppKit'in Services sözleşmesiyle yanıtlanıyor
+(`validRequestor` + `writeSelection`): ⌘C'nin normal yolu (`performKeyEquivalent`)
+SwiftUI'nin metin görünümünde tuşu "işlendi" sayıyor ama seçimi panoya
+yazmıyor.
+
+**Değişti — derlemek için Xcode gerekiyor.** macOS 27 SDK'sinde SwiftUI'nin
+`@State`'i makro oldu ve derleyici eklentisi yalnızca Xcode.app'ın içinde
+geliyor. Command Line Tools seçiliyken derleme `plugin for module
+'SwiftUIMacros' not found` ile düşüyor. `scripts/bundle.sh`, Xcode kuruluysa
+ona kendisi geçiyor (`xcode-select` ayarına dokunmadan).
+
+**Düzeltildi — özel kısayollar `⌥⌘#40` gibi görünüyordu.** Harfler, rakamlar ve
+düzenleme/ok/F tuşları artık gerçek adıyla gösteriliyor.
+
+**Küçük bulgular kapatıldı.** Küçük resim üretimi ImageIO'ya taşındı
+(`lockFocus` eski API'ydi); Ayarlardaki uyarı penceresi güncel `alert` API'sini
+kullanıyor; güncelleyici her istek için yeni bir `URLSession` açıp bırakıyordu;
+derleyicinin iki uyarısı kapatıldı; kimse çağırmayan `ClipStore.search`
+kaldırıldı.
+
+**Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.****Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.** Belirti
 0.2.0'da düzeltilenle birebir aynı ("ne kısayol ne menü çalışıyor, tek çare
 uygulamayı yeniden başlatmak") ama sebep başka: ortamda tam ekran bir Space
 varken pencere sunucusu paneli aktif OLMAYAN bir Space'e bağlıyor.
