@@ -12,7 +12,7 @@ tonlanmamış cam düz beyaz bir zeminde orta griye dönüyor ve üstündeki aç
 2,2:1'e düşürüyordu; %25 karartmayla 3,9:1, haleyle okunur (yakın çekimle
 doğrulandı). macOS 14–15'e dokunulmadı.
 
-## 0.3.0
+## 0.3.0 — paketi geri alındı
 
 **Yeni — kartın tamamı yerine bir parçasını al.** Kart içindeki metin artık
 seçilebilir: sürükle, ⌘C. Seçim yokken ⌘C seçili kartın tamamını panoya
