@@ -70,9 +70,31 @@ public final class PasteEngine {
     public func paste(imageData: Data, fileURL: URL,
                       restoreFocus: @escaping FocusRestoration,
                       completion: @escaping (PasteOutcome) -> Void) {
+        copy(imageData: imageData, fileURL: fileURL)
+        restoreFocus { [self] in completion(deliver()) }
+    }
+
+    /// Kartın içeriğini panoya yazar ve orada bırakır: `⌘V` gönderilmez,
+    /// odak geri verilmez. Kart menüsündeki "Copy" ve `⌘C` için — kullanıcı
+    /// yapıştırmayı kendisi yapacak.
+    ///
+    /// `paste`'in aksine `restoreFocus` yok, çünkü teslim edilecek bir şey yok:
+    /// sistemdeki hiçbir uygulamaya tuş gitmiyor. Panoya yazdığımız için
+    /// `onWrite` yine çağrılıyor — aksi halde `ClipCapture` bunu kullanıcının
+    /// yeni bir kopyalaması sanır, kartın kaynağını "Stash"e çevirir ve
+    /// tarihini öne çekerdi (I2 ile aynı tuzak).
+    @discardableResult
+    public func copy(text: String) -> Int {
+        let changeCount = pasteboard.writeText(text, plainOnly: false)
+        onWrite?(changeCount)
+        return changeCount
+    }
+
+    @discardableResult
+    public func copy(imageData: Data, fileURL: URL) -> Int {
         let changeCount = pasteboard.writeImage(imageData, fileURL: fileURL)
         onWrite?(changeCount)
-        restoreFocus { [self] in completion(deliver()) }
+        return changeCount
     }
 
     /// İzin kontrolü burada, `deliver()`in her çağrılışında taze okunuyor —

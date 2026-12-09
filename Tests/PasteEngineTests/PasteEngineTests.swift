@@ -125,6 +125,45 @@ func syncPaste(_ engine: PasteEngine, imageData: Data, fileURL: URL = testImageF
     #expect(reported == [pb.changeCount - 1, pb.changeCount])
 }
 
+// MARK: - Panoya kopyala (⌘V yok)
+//
+// Kart menüsündeki "Copy" ve ⌘C: içerik panoya yazılır ama hiçbir tuş
+// gönderilmez — kullanıcı yapıştırmayı kendisi yapacak.
+
+@Test func copyingPutsTextOnThePasteboardAndSendsNoKeystroke() {
+    let pb = FakePasteboardWriter(); let keys = FakeKeystrokes()
+    // İzin olmaması kopyalamayı etkilememeli: gönderilecek tuş yok ki
+    // izin istesin. Olumsuzdan yana test ediliyor.
+    keys.isTrusted = false
+    let changeCount = PasteEngine(pasteboard: pb, keystrokes: keys).copy(text: "merhaba")
+    #expect(pb.lastText == "merhaba")
+    #expect(keys.sentCount == 0)
+    #expect(changeCount == pb.changeCount)
+}
+
+@Test func copyingAnImageCarriesTheBytesAndTheFilesLocation() {
+    let pb = FakePasteboardWriter(); let keys = FakeKeystrokes()
+    let url = URL(fileURLWithPath: "/Users/selin/Pictures/ekran-goruntusu.png")
+    PasteEngine(pasteboard: pb, keystrokes: keys)
+        .copy(imageData: Data([9, 9, 9]), fileURL: url)
+    #expect(pb.lastImage == Data([9, 9, 9]))
+    #expect(pb.lastFileURL == url)
+    #expect(keys.sentCount == 0)
+}
+
+@Test func copyingReportsTheWriteSoTheCaptureDoesNotRecaptureIt() {
+    // I2 ile aynı sözleşme: `onWrite` çağrılmazsa ClipCapture bu yazımı
+    // kullanıcının yeni bir kopyalaması sanır — kartın kaynağı "Stash"e
+    // döner ve tarihi öne çekilir.
+    let pb = FakePasteboardWriter(); let keys = FakeKeystrokes()
+    var reported: [Int] = []
+    let engine = PasteEngine(pasteboard: pb, keystrokes: keys)
+    engine.onWrite = { reported.append($0) }
+    engine.copy(text: "bir")
+    engine.copy(imageData: Data([1, 2, 3]), fileURL: testImageFileURL)
+    #expect(reported == [pb.changeCount - 1, pb.changeCount])
+}
+
 @Test func imagesGoThroughTheSamePermissionLogic() {
     let pb = FakePasteboardWriter(); let keys = FakeKeystrokes()
     keys.isTrusted = false

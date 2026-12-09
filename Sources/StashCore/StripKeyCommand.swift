@@ -7,6 +7,10 @@ public enum StripKeyCommand: Equatable, Sendable {
     case togglePin, delete, nextTab, dismiss, moveToShelf
     case type(Character)
     case backspace
+    /// Seçili kartın büyük önizlemesi (boş Space tuşu, arama yazmıyorken).
+    case preview
+    /// Seçili kartı panoya kopyala — kart içinde bir metin seçimiyse onu.
+    case copy
 }
 
 /// Tuş eşlemesi saf bir fonksiyon: NSEvent üretmeden test edilebiliyor.
@@ -15,12 +19,20 @@ public enum StripKeyCommand: Equatable, Sendable {
 /// Arama açıkken Delete harf silmeli — aksi halde kullanıcı yazarken kartını
 /// kaybeder. Kart silme bu yüzden ⌘⌫'e taşındı; Delete tek başına her zaman
 /// arama metnini düzenler.
+///
+/// Space tuşu da aynı ikiliği yaşıyor: arama boşken seçili kartın büyük
+/// önizlemesini açar (Paste'teki gibi), ama kullanıcı arama yazıyorsa boşluk
+/// yazmaya devam etmeli — "design review" aramasını "design"da bırakıp
+    /// önizleme açsaydı çok kelimeli arama yapılamazdı. Bu yüzden `isSearching`
+/// parametre var: eşleme, arama kutusunun durumunu bilmek zorunda.
 public func stripCommand(keyCode: UInt16, characters: String?,
-                         modifiers: NSEvent.ModifierFlags) -> StripKeyCommand? {
+                         modifiers: NSEvent.ModifierFlags, isSearching: Bool) -> StripKeyCommand? {
     let mods = modifiers.intersection([.command, .option, .control, .shift])
     // ⌘⌫ önce kontrol ediliyor: aşağıdaki switch'teki `case 51` kendi içinde
     // return ettiği için (fall-through yok), ona ulaşmadan önce yakalanmalı.
     if mods == [.command], keyCode == 51 { return .delete }
+    // ⌘C (kVK_ANSI_C): eskiden işlenmiyor ve sistem sesi çalıyordu.
+    if mods == [.command], keyCode == 8 { return .copy }
     switch keyCode {
     case 123: return .moveLeft
     case 124: return .moveRight
@@ -28,6 +40,10 @@ public func stripCommand(keyCode: UInt16, characters: String?,
     case 48: return .nextTab                       // Tab
     case 51: return mods.isEmpty ? .backspace : nil // Delete
     case 36: return .paste(filtered: mods.contains(.option))
+    // Space: değiştiricisiz. ⌘Space (Spotlight) gibi kombinasyonlar buraya
+    // düşmez, aşağıda komut olabilir sayılıp metne dönüşmez.
+    case 49 where mods.isEmpty || mods == [.shift]:
+        return isSearching ? .type(" ") : .preview
     default: break
     }
     if mods == [.control], characters?.lowercased() == "p" { return .togglePin }
@@ -41,6 +57,30 @@ public func stripCommand(keyCode: UInt16, characters: String?,
         return .type(char)
     }
     return nil
+}
+
+/// Büyük önizleme penceresinin tuşları.
+public enum PreviewCommand: Equatable, Sendable {
+    case close
+    case paste(filtered: Bool)
+    case copy
+}
+
+/// Önizleme penceresinin tuş eşlemesi — şeridinkinden ayrı ve aynı biçimde saf.
+///
+/// Şeritten farkı boş Space: orada arama yazarken boşluk, burada her zaman
+/// "kapat". Önizleme açıkken kullanıcı yazmıyor, bakıyor; açan tuşun
+/// kapatması da beklenen hareket.
+public func previewCommand(keyCode: UInt16,
+                           modifiers: NSEvent.ModifierFlags) -> PreviewCommand? {
+    let mods = modifiers.intersection([.command, .option, .control, .shift])
+    if mods == [.command], keyCode == 8 { return .copy }         // ⌘C (kVK_ANSI_C)
+    switch keyCode {
+    case 49: return mods.isEmpty ? .close : nil                  // Space
+    case 53: return mods.isEmpty ? .close : nil                  // Esc
+    case 36: return .paste(filtered: mods.contains(.option))     // ↵
+    default: return nil
+    }
 }
 
 /// Bir tuşun arama metnine girmeye hakkı var mı.

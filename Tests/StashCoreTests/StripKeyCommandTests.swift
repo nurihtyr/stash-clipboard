@@ -3,47 +3,47 @@ import AppKit
 @testable import StashCore
 
 @Test func arrowKeysMoveTheSelection() {
-    #expect(stripCommand(keyCode: 123, characters: nil, modifiers: []) == .moveLeft)
-    #expect(stripCommand(keyCode: 124, characters: nil, modifiers: []) == .moveRight)
+    #expect(stripCommand(keyCode: 123, characters: nil, modifiers: [], isSearching: false) == .moveLeft)
+    #expect(stripCommand(keyCode: 124, characters: nil, modifiers: [], isSearching: false) == .moveRight)
 }
 
 @Test func returnPastesAndOptionReturnPastesFiltered() {
-    #expect(stripCommand(keyCode: 36, characters: "\r", modifiers: []) == .paste(filtered: false))
-    #expect(stripCommand(keyCode: 36, characters: "\r", modifiers: [.option]) == .paste(filtered: true))
+    #expect(stripCommand(keyCode: 36, characters: "\r", modifiers: [], isSearching: false) == .paste(filtered: false))
+    #expect(stripCommand(keyCode: 36, characters: "\r", modifiers: [.option], isSearching: false) == .paste(filtered: true))
 }
 
 @Test func commandDigitsPasteByPosition() {
-    #expect(stripCommand(keyCode: 18, characters: "1", modifiers: [.command]) == .pasteIndex(0))
-    #expect(stripCommand(keyCode: 26, characters: "9", modifiers: [.command]) == .pasteIndex(8))
+    #expect(stripCommand(keyCode: 18, characters: "1", modifiers: [.command], isSearching: false) == .pasteIndex(0))
+    #expect(stripCommand(keyCode: 26, characters: "9", modifiers: [.command], isSearching: false) == .pasteIndex(8))
 }
 
 @Test func controlPPins() {
-    #expect(stripCommand(keyCode: 35, characters: "p", modifiers: [.control]) == .togglePin)
+    #expect(stripCommand(keyCode: 35, characters: "p", modifiers: [.control], isSearching: false) == .togglePin)
 }
 
 @Test func controlSMovesToAShelf() {
-    #expect(stripCommand(keyCode: 1, characters: "s", modifiers: [.control]) == .moveToShelf)
+    #expect(stripCommand(keyCode: 1, characters: "s", modifiers: [.control], isSearching: false) == .moveToShelf)
 }
 
 @Test func plainCharactersBecomeSearchInput() {
-    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: []) == .type("a"))
+    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: [], isSearching: false) == .type("a"))
 }
 
 @Test func modifiedCharactersAreNotSearchInput() {
     // ⌘A "hepsini seç" olabilir; arama alanına 'a' yazmak yanlış olurdu.
-    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: [.command]) != .type("a"))
+    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: [.command], isSearching: false) != .type("a"))
 }
 
 @Test func escapeDismisses() {
-    #expect(stripCommand(keyCode: 53, characters: nil, modifiers: []) == .dismiss)
+    #expect(stripCommand(keyCode: 53, characters: nil, modifiers: [], isSearching: false) == .dismiss)
 }
 
 // Delete tuşu önce kart siliyordu (Adım 3); arama açıkken bu davranış
 // harf silmeyi imkansız kılıyordu. Adım 5'te Delete arama metnini siler,
 // kart silme ⌘⌫'e taşınır.
 @Test func deleteEditsTheSearchTextAndCommandDeleteRemovesTheCard() {
-    #expect(stripCommand(keyCode: 51, characters: nil, modifiers: []) == .backspace)
-    #expect(stripCommand(keyCode: 51, characters: nil, modifiers: [.command]) == .delete)
+    #expect(stripCommand(keyCode: 51, characters: nil, modifiers: [], isSearching: false) == .backspace)
+    #expect(stripCommand(keyCode: 51, characters: nil, modifiers: [.command], isSearching: false) == .delete)
 }
 
 @Test func arrowKeysNeverLeakIntoTheSearchText() {
@@ -52,21 +52,68 @@ import AppKit
     // görünmeyen çöp yazıyordu (kullanıcı kutulu soru işareti görüyordu).
     let up = Character(UnicodeScalar(0xF700)!)      // NSUpArrowFunctionKey
     let down = Character(UnicodeScalar(0xF701)!)    // NSDownArrowFunctionKey
-    #expect(stripCommand(keyCode: 126, characters: String(up), modifiers: []) == nil)
-    #expect(stripCommand(keyCode: 125, characters: String(down), modifiers: []) == nil)
+    #expect(stripCommand(keyCode: 126, characters: String(up), modifiers: [], isSearching: false) == nil)
+    #expect(stripCommand(keyCode: 125, characters: String(down), modifiers: [], isSearching: false) == nil)
 }
 
 @Test func functionAndControlKeysAreNotTypable() {
     let f1 = Character(UnicodeScalar(0xF704)!)      // NSF1FunctionKey
     let pageUp = Character(UnicodeScalar(0xF72C)!)  // NSPageUpFunctionKey
-    #expect(stripCommand(keyCode: 122, characters: String(f1), modifiers: []) == nil)
-    #expect(stripCommand(keyCode: 116, characters: String(pageUp), modifiers: []) == nil)
-    #expect(stripCommand(keyCode: 48, characters: "\t", modifiers: []) == .nextTab)
+    #expect(stripCommand(keyCode: 122, characters: String(f1), modifiers: [], isSearching: false) == nil)
+    #expect(stripCommand(keyCode: 116, characters: String(pageUp), modifiers: [], isSearching: false) == nil)
+    #expect(stripCommand(keyCode: 48, characters: "\t", modifiers: [], isSearching: false) == .nextTab)
 }
 
 @Test func ordinaryTypingStillReachesTheSearchField() {
-    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: []) == .type("a"))
-    #expect(stripCommand(keyCode: 0, characters: "ş", modifiers: []) == .type("ş"))
-    #expect(stripCommand(keyCode: 0, characters: "A", modifiers: [.shift]) == .type("A"))
-    #expect(stripCommand(keyCode: 49, characters: " ", modifiers: []) == .type(" "))
+    #expect(stripCommand(keyCode: 0, characters: "a", modifiers: [], isSearching: false) == .type("a"))
+    #expect(stripCommand(keyCode: 0, characters: "ş", modifiers: [], isSearching: false) == .type("ş"))
+    #expect(stripCommand(keyCode: 0, characters: "A", modifiers: [.shift], isSearching: false) == .type("A"))
+}
+
+// Space iki işe yarıyor: arama boşken seçili kartın büyük önizlemesi, arama
+// yazarken ise sıradan bir boşluk. Kural tek yönlü ve tam tersi düşünülemezdi:
+// "design review" aramasını "design"da kesip önizleme açsaydı çok kelimeli
+// arama yapılamazdı.
+@Test func spaceOpensThePreviewWhenNotSearching() {
+    #expect(stripCommand(keyCode: 49, characters: " ", modifiers: [], isSearching: false) == .preview)
+}
+
+@Test func spaceKeepsTypingWhileSearching() {
+    #expect(stripCommand(keyCode: 49, characters: " ", modifiers: [], isSearching: true) == .type(" "))
+    #expect(stripCommand(keyCode: 49, characters: " ", modifiers: [.shift], isSearching: true) == .type(" "))
+}
+
+@Test func modifiedSpaceIsNeitherAPreviewNorSearchInput() {
+    // ⌘Space Spotlight'ın; şeritte hiçbir şey yapmamalı.
+    #expect(stripCommand(keyCode: 49, characters: " ", modifiers: [.command], isSearching: false) == nil)
+}
+
+@Test func commandCCopiesTheSelectedCard() {
+    // ⌘C (kVK_ANSI_C): eskiden işlenmiyor ve sistem sesi çalıyordu.
+    #expect(stripCommand(keyCode: 8, characters: "c", modifiers: [.command], isSearching: false) == .copy)
+    // ⌃C ya da çıplak C arama metni; kopyalama yalnızca ⌘C.
+    #expect(stripCommand(keyCode: 8, characters: "c", modifiers: [.control], isSearching: false) != .copy)
+    #expect(stripCommand(keyCode: 8, characters: "c", modifiers: [], isSearching: false) == .type("c"))
+}
+
+// MARK: - Büyük önizleme penceresinin tuşları
+
+@Test func spaceAndEscapeCloseThePreview() {
+    // Şeritte arama yazarken boşluk olan Space, önizlemede her zaman kapatır:
+    // açan tuş kapatan tuş.
+    #expect(previewCommand(keyCode: 49, modifiers: []) == .close)
+    #expect(previewCommand(keyCode: 53, modifiers: []) == .close)
+}
+
+@Test func previewReturnPastesAndOptionReturnPastesFiltered() {
+    #expect(previewCommand(keyCode: 36, modifiers: []) == .paste(filtered: false))
+    #expect(previewCommand(keyCode: 36, modifiers: [.option]) == .paste(filtered: true))
+}
+
+@Test func commandCReachesThePreviewAndModifiedSpaceDoesNothing() {
+    #expect(previewCommand(keyCode: 8, modifiers: [.command]) == .copy)
+    // ⌘Space ya da ⌥Space: ne kapatır ne bir şey yapar.
+    #expect(previewCommand(keyCode: 49, modifiers: [.command]) == nil)
+    // Çıplak harfler önizlemede anlam taşımaz — yazılacak bir arama yok.
+    #expect(previewCommand(keyCode: 0, modifiers: []) == nil)
 }
