@@ -509,7 +509,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.preview.close(collapsing: false)
             self?.model?.query = ""
         }
-        panel.onKey = { [weak self, weak panel] event in
+        panel.onKey = { [weak self] event in
             guard let self, let model = self.model else { return false }
             // Önizleme açıkken önce ona soruluyor: Esc ve Space yalnızca
             // önizlemeyi kapatıyor, şerit açık kalıyor (bkz. `stripKeyOwner`).
