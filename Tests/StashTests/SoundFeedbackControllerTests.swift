@@ -82,3 +82,23 @@ private let baseSettings = StashCore.Settings(
     feedback.pasted(.pastedIntoFrontmostApp)
     #expect(player.played.isEmpty)
 }
+
+// MARK: - copied(): kart menüsündeki "Copy" ve ⌘C
+
+@MainActor @Test func copyingACardPlaysTheCopySoundNotThePasteSound() {
+    // İçerik panoya yazıldı ama öndeki uygulamaya gitmedi — "yapıştırıldı"
+    // sesi olmayan bir teslimatı haber verirdi (görev kuralı 4).
+    let player = FakeSoundPlayer()
+    let feedback = SoundFeedbackController(settingsStore: SettingsStore(baseSettings), player: player)
+    feedback.copied()
+    #expect(player.played == [.captured])
+}
+
+@MainActor @Test func copyingStaysSilentWhenTheToggleIsOff() {
+    var settings = baseSettings
+    settings.soundsEnabled = false
+    let player = FakeSoundPlayer()
+    let feedback = SoundFeedbackController(settingsStore: SettingsStore(settings), player: player)
+    feedback.copied()
+    #expect(player.played.isEmpty)
+}

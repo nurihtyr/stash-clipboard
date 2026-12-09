@@ -8,9 +8,10 @@ import AppKit
 final class StripPanel: NSPanel {
     var onDismiss: (() -> Void)?
     /// Ham NSEvent burada saf stripCommand(...) eşlemesine çevrilip
-    /// yönlendiriliyor. true dönerse tuş yutulur (super'e gitmez); false
-    /// dönerse super.keyDown çalışır — böylece işlemediğimiz tuşlarda sistem
-    /// beep sesi yerine normal davranış (ya da sessizlik) olur.
+    /// yönlendiriliyor. true dönerse tuş yutulur (yanıt zincirine gitmez);
+    /// false dönerse `super.sendEvent` çalışır — böylece işlemediğimiz
+    /// tuşlarda sistem beep sesi yerine normal davranış (ya da sessizlik)
+    /// olur.
     var onKey: ((NSEvent) -> Bool)?
     private var monitor: Any?
 
@@ -41,11 +42,31 @@ final class StripPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    override func keyDown(with event: NSEvent) {
-        // Panel key olduğu için bütün tuşlar buraya düşer; işlemediğimizi
-        // super'e bırakıyoruz ki sistem sesleri boşuna çalmasın.
+    /// Klavye ve sağ tık yanıt zincirine düşmeden ÖNCE buraya geliyor.
+    ///
+    /// Tuşlar için: kart içinde metin seçilince o metnin görünümü ilk
+    /// yanıtlayıcı oluyor ve sonraki tuşların hepsini yutuyordu — yazma
+    /// aramaya gitmiyor, ok tuşları kart arasında gezmiyor, Space ve Esc hiçbir
+    /// şey yapmıyordu. Şeritte klavye daima şeridindir; seçilebilir metin
+    /// yalnızca fareyle seçilir ve ⌘C'nin ne kopyalayacağını belirler.
+    /// İşlenmeyen tuşlar `super`e bırakılıyor: panelde onları ilgilendiren
+    /// başka biri yoksa sistem sesleri boşuna çalmasın.
+    ///
+    /// Sağ tık için: kartın seçilebilir metni kendi menüsünü (Cut, Copy,
+    /// Font, …) öne çıkarıyor, kartın menüsü metnin üstünde hiç açılmıyordu.
+    /// SwiftUI `contextMenu`'sünü tıklanan YERE göre kuruyor; kök görünüm
+    /// olayla doğrudan sorulursa metnin altındaki kartın menüsünü veriyor.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .rightMouseDown {
+            contentView?.rightMouseDown(with: event)
+            return
+        }
+        guard event.type == .keyDown else {
+            super.sendEvent(event)
+            return
+        }
         if onKey?(event) == true { return }
-        super.keyDown(with: event)
+        super.sendEvent(event)
     }
 
     func show(on screen: NSScreen) {
