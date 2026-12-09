@@ -28,6 +28,15 @@ public struct GitHubReleaseClient: ReleaseFetching {
     /// yerine gerçekten inen baytları sınırlıyoruz: aksi halde yanlış (ya da
     /// kötü niyetli) bir yanıt diski doldurabilirdi.
     public let maximumDownloadBytes: Int64
+    /// `ephemeral`: çerez, önbellek ve kimlik bilgisi diske hiç yazılmıyor.
+    /// Bir güncelleme kontrolünün kullanıcının makinesinde iz bırakması için
+    /// hiçbir sebep yok.
+    ///
+    /// Bir kez kurulur, istemcinin ömrü boyunca kullanılır. Hesaplanmış bir
+    /// özellik olsaydı her istek yeni bir oturum açar ve hiçbiri serbest
+    /// kalmazdı: `URLSession` kendini ancak invalidate edilince bırakır.
+    /// Günde bir gelen iki istekle bu birikim fark edilmeden büyürdü.
+    private let session: URLSession
 
     public init(owner: String, repo: String, userAgent: String,
                 maximumDownloadBytes: Int64 = 200 * 1024 * 1024) {
@@ -35,12 +44,7 @@ public struct GitHubReleaseClient: ReleaseFetching {
         self.repo = repo
         self.userAgent = userAgent
         self.maximumDownloadBytes = maximumDownloadBytes
-    }
 
-    /// `ephemeral`: çerez, önbellek ve kimlik bilgisi diske hiç yazılmıyor.
-    /// Bir güncelleme kontrolünün kullanıcının makinesinde iz bırakması için
-    /// hiçbir sebep yok.
-    private var session: URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
         config.timeoutIntervalForResource = 300
@@ -49,7 +53,7 @@ public struct GitHubReleaseClient: ReleaseFetching {
         // Kimlik doğrulama YOK: istek anonim, kullanıcı hakkında hiçbir şey
         // taşımıyor. User-Agent GitHub'ın zorunlu tuttuğu tek alan.
         config.httpAdditionalHeaders = ["User-Agent": userAgent]
-        return URLSession(configuration: config)
+        self.session = URLSession(configuration: config)
     }
 
     public func latestReleaseJSON() async throws -> Data {
