@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 — yayınlanmadı
+## 0.3.1
 
 **Değişti — cam artık gerçekten saydam (macOS 26+).** 0.3.0'da şeridin camı koyu
 mor bir tona boyanıp altından %30 karartılıyordu. Sonuç opak, "koyu tema" gibi bir
