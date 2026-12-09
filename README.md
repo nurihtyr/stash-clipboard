@@ -15,7 +15,10 @@ before anyone reads them over your shoulder.
 
 <img src="docs/images/strip.png" alt="The Stash strip: cards for an image, a note, a link, a masked token, a pinned command, a colour, and a file">
 
-<img src="docs/images/preview.png" alt="Space opens the selected card in a large preview above the strip, its whole text readable and selectable">
+<img src="docs/images/preview.png" alt="Space opens the selected card in a large preview that rises from the strip as one sheet, its whole text readable and selectable">
+
+On macOS 26 and later the strip is drawn with the system's Liquid Glass; on
+macOS 14–15 it keeps the solid 0.2.0 look.
 
 ## Why it exists
 
@@ -43,7 +46,7 @@ gets the file.
 ⌘C: you get just the selection. ⌘C with nothing selected puts the whole card on
 the clipboard instead, and the strip closes behind it. Space opens the selected
 card large above the strip — long text at a readable size, an image at full
-size — and from there ↵ pastes and ⌘C copies. Right-clicking a card gives you
+size — and from there ↵ pastes, ⌘C copies, and ← → step through the other cards. Right-clicking a card gives you
 Copy, Preview, Pin, Move to Shelf and Delete without reaching for the keyboard.
 
 **It catches ⌘⇧4 screenshots.** Those write straight to disk and never touch
@@ -178,21 +181,22 @@ never sits there looking "on" while doing nothing.
 | ⌫ | Edit the search text |
 | ↵ | Paste |
 | ⌥↵ | Paste with filters applied |
-| Space | Preview the selected card in a large panel above the strip |
+| Space | Preview the selected card — the strip grows upward to hold it |
 | ⌘C | Copy the text selected in a card — or the whole selected card |
 | ⌘1…⌘9 | Paste the card at that position |
 | ⌃P | Pin / unpin |
 | ⌃S | Move to shelf |
 | ⌘⌫ | Delete the card |
 | ⇥ | Switch tab |
-| Esc | Close |
+| Esc | Close the preview if one is open, otherwise the strip |
 
 ⌫ edits the search box rather than deleting a card — deleting moved to ⌘⌫ so
 you can't lose a card while typing a search. For the same reason Space types a
 space while you're searching instead of opening the preview.
 
-With the preview open, Space or Esc closes it, ↵ (or ⌥↵) pastes, and ⌘C copies
-the text you selected in the preview — or the whole card if nothing is.
+With the preview open, Space or Esc closes it (the strip stays), ↵ (or ⌥↵)
+pastes, and ⌘C copies the text you selected in the preview — or the whole card if
+nothing is. ← and → move the preview from card to card; typing closes it.
 
 With the mouse, click a card to select it and drag across its text to select a
 piece of it. Selecting text leaves the selected card alone, and ⌘C always takes

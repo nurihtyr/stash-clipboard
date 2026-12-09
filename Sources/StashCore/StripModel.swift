@@ -245,8 +245,9 @@ public final class StripModel: ObservableObject {
 
     // MARK: - Panoya kopyala ve önizle
     //
-    // İki eylem de şeridin ANSIKTAN çıkma, ses çalma ya da ikinci bir pencere
-    // açma gerektiriyor — hepsi bu modelin bilmediği katmanlarda (AppDelegate).
+    // İki eylem de şeridin ANSIKTAN çıkma, ses çalma ya da şeridi büyüterek
+    // önizleme açma gerektiriyor — hepsi bu modelin bilmediği katmanlarda
+    // (AppDelegate).
     // Görünüm, modelin `onEvent` kanalından istekte bulunuyor; model ne paneli
     // ne de sesi tanıyor, tıpkı `pasteSelected`in `restoreFocus`u dışarıdan
     // alması gibi.

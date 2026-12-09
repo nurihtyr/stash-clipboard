@@ -96,7 +96,7 @@ import AppKit
     #expect(stripCommand(keyCode: 8, characters: "c", modifiers: [], isSearching: false) == .type("c"))
 }
 
-// MARK: - Büyük önizleme penceresinin tuşları
+// MARK: - Büyük önizlemenin tuşları
 
 @Test func spaceAndEscapeCloseThePreview() {
     // Şeritte arama yazarken boşluk olan Space, önizlemede her zaman kapatır:
@@ -116,4 +116,40 @@ import AppKit
     #expect(previewCommand(keyCode: 49, modifiers: [.command]) == nil)
     // Çıplak harfler önizlemede anlam taşımaz — yazılacak bir arama yok.
     #expect(previewCommand(keyCode: 0, modifiers: []) == nil)
+}
+
+// MARK: - Önizleme açıkken tuşlar önce ona gidiyor
+
+// Önizleme şeritle aynı pencerede: Space ile açıp bakarken Esc ya da Space
+// yalnızca önizlemeyi kapatır, şerit açık kalır.
+@Test func whileThePreviewIsOpenEscapeAndSpaceBelongToIt() {
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 53, modifiers: []) == .preview(.close))
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 49, modifiers: []) == .preview(.close))
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 36, modifiers: []) == .preview(.paste(filtered: false)))
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 8, modifiers: [.command]) == .preview(.copy))
+}
+
+// Önizleme açıkken ok tuşları seçimi gezdirir (önizleme yeni karta kayar),
+// Tab sekme değiştirir; Esc şeridi kapatmaz.
+@Test func everythingThePreviewDoesNotClaimStaysWithTheStrip() {
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 124, modifiers: []) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 48, modifiers: []) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 49, modifiers: [.command]) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: false, keyCode: 0, modifiers: []) == .strip)
+}
+
+// Önizleme kapalıyken her tuş şeridin: Esc yine şeridi kapatır.
+@Test func withThePreviewClosedEveryKeyBelongsToTheStrip() {
+    #expect(stripKeyOwner(isShowingPreview: false, isSearching: false, keyCode: 53, modifiers: []) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: false, isSearching: false, keyCode: 36, modifiers: []) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: false, isSearching: false, keyCode: 8, modifiers: [.command]) == .strip)
+}
+
+// Arama yazılırken önizleme açık kaldıysa (süzgeçli listede sağ tık >
+// Preview) boş Space önizlemeyi değil boşluğu ilgilendirir: "design review"
+// araması tamamlanabilsin. Esc yine kapatır.
+@Test func spaceKeepsTypingWhileSearchingEvenWithThePreviewOpen() {
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: true, keyCode: 49, modifiers: []) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: true, keyCode: 49, modifiers: [.shift]) == .strip)
+    #expect(stripKeyOwner(isShowingPreview: true, isSearching: true, keyCode: 53, modifiers: []) == .preview(.close))
 }

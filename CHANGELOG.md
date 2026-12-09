@@ -11,28 +11,37 @@ tık kartı seçiyor, sürükleme yalnızca metni. Başka karta geçmek (ok tuş
 tıklama) metin seçimini siliyor — ⌘C, bir önceki karttan kalan bir parçayı
 kopyalayamaz. İki kartta birden seçim kalırsa en son dokunulan kopyalanıyor.
 
-**Yeni — Space ile büyük önizleme.** Seçili kart şeridin üstünde, şeritle aynı
-eksende açılıyor: uzun metin kaydırılır ve seçilebilir, görsel tam boy ve oranı
-bozulmadan görünür. Space ya da Esc kapatır ve klavyeyi şeride geri verir, ↵
+**Yeni — Space ile büyük önizleme.** Seçili kart şeridin üstünde açılıyor ve
+şeritle AYNI pencerede: şerit yukarı doğru uzuyor, alt kenarı ve kartlar yerinde
+kalıyor. Uzun metin kaydırılır ve seçilebilir, görsel tam boy ve oranı bozulmadan
+görünür. Space ya da Esc yalnızca önizlemeyi kapatıyor, şerit açık kalıyor; ↵
 yapıştırır (⌥↵ süzgeçlerle), ⌘C seçimi kopyalar — seçim yoksa kartın tamamını.
-Arama yazarken Space boşluk yazmaya devam ediyor. Hassas içerik önizlemede de
-maskeli açılıyor.
+← → seçimi gezdirirken önizleme de yeni karta kayıyor. Arama yazarken Space boşluk
+yazmaya devam ediyor; yazmaya başlamak açık önizlemeyi kapatıyor. Hassas içerik
+önizlemede de maskeli açılıyor ve bir kartta "Reveal" denmiş olması sıradaki
+maskeli kartı açmıyor.
 
 **Yeni — sağ tık menüsü.** Kartın herhangi bir yerinde: Copy, Preview, Pin /
 Unpin, Move to Shelf, Delete. Hover kontrollerindeki ilke aynen geçerli: menü
 tıklanan kart üzerinde çalışır, seçili kart üzerinde değil.
 
-**Yeni — macOS 26 ve üzerinde Liquid Glass.** Sekme kapsülleri, arama kutusu ve
-kart üstü kontroller cam yüzeye geçti. Kartlar ve arka plan aynı; macOS 14–15'te
-bu yüzeyler 0.2.0'daki dolgusuyla kalıyor.
+**Yeni — macOS 26 ve üzerinde Liquid Glass.** Şeridin kendisi, kartlar, sekme
+kapsülleri, arama kutusu ve kart üstü kontroller sistemin Liquid Glass yüzeyiyle
+çiziliyor: arka plan camdan seçiliyor, kenarlarda ışık kırılıyor. Cam koyu mor bir
+tonla ve %30 karartmayla çekiliyor; onsuz açık bir zemin üzerinde 10–11pt'lik
+etiketler 3,7:1'e düşüyordu, şimdi gövde metni 6,8:1 ve etiketler 4,5:1 (beyaz
+zemin üzerinde, ekran görüntüsünden ölçüldü). Önizleme de bu yüzden ayrı pencere
+değil: cam, klavye odağı olmayan pencerede soluk griye dönüyor ve üstündeki metin
+2,9:1'e düşüyordu. macOS 14–15'te görünüm 0.2.0'daki gibi kalıyor.
 
 Bu üçü gerçek paneller üzerinde sentetik fare ve klavye olaylarıyla doğrulandı.
 Sırasında seçilebilir metnin açtığı üç sorun bulundu ve kapatıldı; hiçbiri
 0.2.0'da yoktu, üçü de bu sürümde yaşanmış olurdu:
 
 - Metin seçilince o metnin görünümü klavyeyi ele geçiriyordu: yazma aramaya
-  gitmiyor, ok tuşları gezmiyor, Space ve Esc hiçbir şey yapmıyordu. Her iki
-  panel de tuşları artık yanıt zincirine düşmeden önce alıyor.
+  gitmiyor, ok tuşları gezmiyor, Space ve Esc hiçbir şey yapmıyordu. Şerit
+  tuşları artık yanıt zincirine düşmeden önce alıyor; önizleme aynı pencerede
+  olduğu için onun tuşları da aynı yerden geçiyor.
 - Kartın metnine tek tıklamak kartı seçmiyordu (seçilebilir metin tıklamayı
   yutuyordu). Metnin kendisine takılan eşzamanlı hareket tıklamayı görüyor,
   sürüklemeyi görmüyor.

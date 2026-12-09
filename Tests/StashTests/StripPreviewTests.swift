@@ -4,52 +4,41 @@ import Testing
 import UniformTypeIdentifiers
 @testable import Stash
 
-// Önizleme penceresinin konum ve boyut hesabı. İkisi de saf fonksiyon:
-// gerçek ekran ya da pencere kurmadan, kağıt üstünde doğrulanabiliyor.
+// Önizleme açıkken şerit penceresinin çerçevesi ve önizlemeye açılan yer.
+// İkisi de saf fonksiyon: gerçek ekran ya da pencere kurmadan, kağıt üstünde
+// doğrulanabiliyor.
 
 private let screen = NSRect(x: 0, y: 40, width: 1512, height: 942) // Dock'lu görünür alan
 private let strip = NSRect(x: 0, y: 40, width: 1512, height: 303)
 
-@Test func thePreviewSitsDirectlyAboveTheStripCenteredOnIt() throws {
-    let frame = previewFrame(contentSize: CGSize(width: 520, height: 300), stripFrame: strip, visibleArea: screen)
-    #expect(frame.width == 520)
-    #expect(frame.height == 300)
-    #expect(frame.minY == strip.maxY + PreviewLayout.gapAboveStrip)
-    #expect(frame.midX == strip.midX)
+@Test func theStripGrowsUpwardKeepingItsBottomEdge() {
+    let frame = expandedStripFrame(base: strip, previewHeight: 250, visibleArea: screen)
+    #expect(frame == NSRect(x: 0, y: 40, width: 1512, height: 553))
 }
 
-@Test func thePreviewStaysInsideTheVisibleAreaWhenContentIsTooTall() {
-    let frame = previewFrame(contentSize: CGSize(width: 520, height: 5_000), stripFrame: strip, visibleArea: screen)
-    let available = screen.maxY - strip.maxY - PreviewLayout.gapAboveStrip
-    #expect(frame.height == available)
-    #expect(frame.maxY <= screen.maxY)
+@Test func theStripNeverGrowsPastTheTopOfTheVisibleArea() {
+    // Menü çubuğunun altına sığmayan önizleme pencereye hiç eklenmez: yükseklik
+    // şeridin üstündeki yerle sınırlı, taşan kısım içerikte kaydırılır.
+    let frame = expandedStripFrame(base: strip, previewHeight: 5_000, visibleArea: screen)
+    #expect(frame.height == 303 + (screen.maxY - strip.maxY))
+    #expect(frame.maxY == screen.maxY)
+    #expect(frame.minY == strip.minY)
 }
 
-@Test func thePreviewIsKeptOnScreenWhenTheStripIsNotCentered() {
-    // İkinci monitörde dar bir alan: şerit ortalanamayacak kadar geniş bir
-    // önizleme isterse pencere sol kenardan taşmamalı.
-    let narrow = NSRect(x: 1512, y: 0, width: 400, height: 800)
-    let stripThere = NSRect(x: 1512, y: 0, width: 400, height: 303)
-    let frame = previewFrame(contentSize: CGSize(width: 520, height: 300), stripFrame: stripThere, visibleArea: narrow)
-    #expect(frame.minX >= narrow.minX)
-    #expect(frame.maxX <= narrow.maxX)
-    #expect(frame.width == 400)
+@Test func closingReturnsExactlyToTheBaseFrame() {
+    #expect(expandedStripFrame(base: strip, previewHeight: 0, visibleArea: screen) == strip)
+    #expect(expandedStripFrame(base: strip, previewHeight: -10, visibleArea: screen) == strip)
 }
 
-@Test func withNoRoomAboveTheStripThePreviewFallsBackToTheMiddleOfTheScreen() {
-    let veryShort = NSRect(x: 0, y: 0, width: 1512, height: 303)
-    let stripThere = NSRect(x: 0, y: 0, width: 1512, height: 280)
-    let frame = previewFrame(contentSize: CGSize(width: 520, height: 300), stripFrame: stripThere, visibleArea: veryShort)
-    #expect(frame.midY == veryShort.midY)
-}
-
-@Test func limitsNeverExceedTheAreaAboveTheStripOrTheScreensShare() {
-    let limits = PreviewLayout.limits(visibleArea: screen, stripFrame: strip)
-    #expect(limits.height == screen.maxY - strip.maxY - PreviewLayout.gapAboveStrip)
+@Test func limitsNeverExceedTheRoomAboveTheStripOrTheScreensShare() {
+    let limits = PreviewLayout.limits(visibleArea: screen, baseFrame: strip)
+    #expect(limits.height == screen.maxY - strip.maxY)
     #expect(limits.width == (1512 * PreviewLayout.maximumFractionOfVisibleArea).rounded(.down))
 
+    // Uzun bir dış ekranda şeridin üstünde bolca yer var; önizleme yine de
+    // ekranın %70'ini aşmıyor.
     let tallScreen = NSRect(x: 0, y: 0, width: 1512, height: 2_400)
-    let tallLimits = PreviewLayout.limits(visibleArea: tallScreen, stripFrame: strip)
+    let tallLimits = PreviewLayout.limits(visibleArea: tallScreen, baseFrame: strip)
     #expect(tallLimits.height == (2_400 * PreviewLayout.maximumFractionOfVisibleArea).rounded(.down))
 }
 

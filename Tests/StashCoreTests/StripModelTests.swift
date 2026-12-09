@@ -357,7 +357,7 @@ private func makeModel(_ texts: [String], keys: KeystrokeSending = TrustedKeys()
 
 // MARK: - Panoya kopyala ve önizle
 //
-// İki eylem de şeridin dışını (paneli kapatma, ses, önizleme penceresi)
+// İki eylem de şeridin dışını (paneli kapatma, ses, önizleme)
 // ilgilendiriyor; model yalnızca isteği `onEvent`'ten geçiriyor.
 
 @MainActor @Test func copyingTheSelectedCardWritesItsExactTextAndSendsNoKeystroke() throws {

@@ -1,6 +1,9 @@
 import StashCore
 import SwiftUI
 
+/// Şeridin kendisi: başlık satırı (sekmeler, arama) ve kartlar. Yüzeyi
+/// (`panelSurface`) üstündeki `StripContainerView`te — büyük önizleme de aynı
+/// camın üstünde açılıyor.
 struct StripView: View {
     @ObservedObject var model: StripModel
 
@@ -22,6 +25,7 @@ struct StripView: View {
                                 .onTapGesture { model.select(index: index) }
                         }
                     }
+                    .inGlassContainer()
                     .padding(.horizontal, 22)
                     .padding(.bottom, Theme.stripBottomPadding)
                 }
@@ -34,12 +38,6 @@ struct StripView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.panelGradient)
-        .overlay(alignment: .top) {
-            Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1)
-        }
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16))
-        .withDarkGlassScheme()
     }
 
     private var header: some View {

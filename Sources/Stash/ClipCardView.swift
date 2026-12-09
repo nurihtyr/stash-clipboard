@@ -80,12 +80,7 @@ struct ClipCardView: View {
         .frame(width: Theme.cardWidth,
                height: isSelected ? Theme.cardHeightSelected : Theme.cardHeight,
                alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 11)
-                .fill(isSelected ? Theme.cardFillSelected : Theme.cardFill))
-        .overlay(
-            RoundedRectangle(cornerRadius: 11)
-                .stroke(isSelected ? Theme.cardStrokeSelected : Theme.cardStroke, lineWidth: 1))
+        .cardSurface(isSelected: isSelected)
         .shadow(color: .black.opacity(isSelected ? 0.4 : 0), radius: 10, y: 6)
         .animation(.easeOut(duration: 0.12), value: isSelected)
         // Yalnızca MASKELİ kartta takılıyor (bkz. RevealOnDoubleClick): tek

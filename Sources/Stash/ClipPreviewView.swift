@@ -3,23 +3,28 @@ import PasteboardKit
 import Store
 import SwiftUI
 
-/// Seçili kartın büyük önizlemesi: Space ile açılır (bkz. `PreviewPanel`).
+/// Seçili kartın büyük önizlemesi: Space ile açılır, şeritle aynı pencerede
+/// şeridin üstünden yükselir (bkz. `StripContainerView`).
 /// Kartın 162pt'lik penceresine sığmayan içeriği — tam görsel, bütün metin —
 /// okunabilir boyutta gösterir. Metin seçilebilir: kart içinden bir parça
 /// almak isteyen (issue #3'ün ikinci isteği) burada sürükleyip ⌘C yapar.
 ///
 /// Kartta maskeli olan içerik burada da maskeli başlar. Önizleme ekranın
-/// ortasında büyük ve dikkat çekici bir pencere: omuz üstünden okumaya karşı
+/// ortasında büyük ve dikkat çekici bir bölüm: omuz üstünden okumaya karşı
 /// maskeliyor saklayan özellik, tam da burada boş verilemezdi.
+///
+/// Kendi yüzeyi yok: üstünde durduğu cam şeridinki. Genişliğini ve yüksekliğini
+/// dışarıdan alıyor (`PreviewContent`) — ölçen kod aynı sayılarla pencereyi
+/// büyütüyor.
 struct ClipPreviewView: View {
     let clip: Clip
     /// Görsel klipler için pencere boyutuna göre önceden çözülmüş görsel
     /// (bkz. `PreviewImage`); diğer türlerde, ya da dosya artık diskte
     /// değilse nil.
     let image: NSImage?
-    /// Görselin penceredeki çerçevesi (nokta). Pencere boyutu bundan
-    /// türetildiği için görünüm aynı sayıyı kullanıyor — ikisi ayrılsa
-    /// görsel ya kırpılır ya da etrafında boşluk kalırdı.
+    /// Görselin görünümdeki çerçevesi (nokta). Sütunun boyutu bundan
+    /// türetildiği için görünüm aynı sayıyı kullanıyor — ikisi ayrılsa görsel
+    /// ya kırpılır ya da etrafında boşluk kalırdı.
     let imageSize: CGSize?
     let onClose: () -> Void
 
@@ -28,20 +33,12 @@ struct ClipPreviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            separator
             content
-                .padding(PreviewLayout.contentPadding)
+                .padding(.horizontal, PreviewLayout.contentPadding)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            separator
             footer
         }
-        .background(Theme.panelGradient)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .withDarkGlassScheme()
-    }
-
-    private var separator: some View {
-        Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
     }
 
     private var header: some View {
@@ -67,10 +64,11 @@ struct ClipPreviewView: View {
             .help("Close (Space)")
         }
         .padding(.horizontal, PreviewLayout.contentPadding)
-        .padding(.vertical, 14)
+        .padding(.top, 16)
+        .padding(.bottom, 2)
     }
 
-    /// Kısayolların kendiliğinden keşfedilmediği tek yer burası: pencere
+    /// Kısayolların kendiliğinden keşfedilmediği tek yer burası: bölüm
     /// açıldığında kullanıcı neye basacağını tek bakışta görmeli.
     private var footer: some View {
         HStack(spacing: 18) {
@@ -79,7 +77,8 @@ struct ClipPreviewView: View {
             hint("⌘C", "copy")
         }
         .padding(.horizontal, PreviewLayout.contentPadding)
-        .padding(.vertical, 12)
+        .padding(.top, 2)
+        .padding(.bottom, 16)
     }
 
     private func hint(_ key: String, _ action: String) -> some View {

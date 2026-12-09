@@ -3,10 +3,12 @@ import StashCore
 import Testing
 @testable import Stash
 
-// İki panelin tuş yönlendirmesi. `KeySwallowingView`, kart içindeki seçilebilir
-// metnin yaptığı şeyin modeli: klavye odağını tutuyor ve tuşları yutuyor.
-// Paneller tuşları yanıt zincirine düşmeden ÖNCE aldığı için, seçilebilir
-// metin odağı ele geçirse bile şerit yazıyor, önizleme kapanıyor.
+// Şerit penceresinin tuş yönlendirmesi. `KeySwallowingView`, kart ya da
+// önizleme içindeki seçilebilir metnin yaptığı şeyin modeli: klavye odağını
+// tutuyor ve tuşları yutuyor. Panel tuşları yanıt zincirine düşmeden ÖNCE
+// aldığı için, seçilebilir metin odağı ele geçirse bile şerit yazıyor, Esc
+// kapatıyor. (Hangi tuşun önizlemeye, hangisinin şeride gittiği:
+// `stripKeyOwner`, StashCore'un testlerinde.)
 
 /// Klavye odağını tutan ve `keyDown` ile gelen her tuşu yutan görünüm.
 @MainActor
@@ -81,55 +83,4 @@ private final class RightClickRecordingView: NSView {
 
     #expect(root.rightClicks == [NSPoint(x: 150, y: 150)])
     #expect(under.rightClicks.isEmpty)
-}
-
-// MARK: - Önizleme
-
-@MainActor
-@Test func previewKeysAreRoutedBeforeTheResponderChain() throws {
-    let view = KeySwallowingView(frame: NSRect(x: 0, y: 0, width: 800, height: 300))
-    let panel = PreviewPanel(contentView: view)
-    #expect(panel.makeFirstResponder(view))
-    var commands: [PreviewCommand] = []
-    panel.onCommand = { commands.append($0) }
-
-    // Esc ve Space kapatır; ⌘C seçim yokken komut olarak iletilir.
-    panel.sendEvent(keyEvent(53, in: panel))
-    panel.sendEvent(keyEvent(49, in: panel, characters: " "))
-    panel.sendEvent(keyEvent(8, [.command], in: panel, characters: "c"))
-
-    #expect(commands == [.close, .close, .copy])
-    #expect(view.swallowed.isEmpty)
-}
-
-@MainActor
-@Test func commandCCopiesTheTextSelectionAndReportsNoCommand() throws {
-    // Seçim varken ⌘C kartın tamamını değil SEÇİMİ kopyalar; komut iletilmez,
-    // yoksa çağıran üstüne kartın tamamını da kopyalardı.
-    let text = SelectionSenderView()
-    text.selectedText = "preview"
-    let pasteboard = NSPasteboard(name: .init("stash-panel-keys-\(UUID().uuidString)"))
-    defer { pasteboard.releaseGlobally() }
-    let panel = PreviewPanel(contentView: text, selectionPasteboard: pasteboard)
-    var commands: [PreviewCommand] = []
-    panel.onCommand = { commands.append($0) }
-
-    panel.sendEvent(keyEvent(8, [.command], in: panel, characters: "c"))
-
-    #expect(pasteboard.string(forType: .string) == "preview")
-    #expect(commands.isEmpty)
-}
-
-@MainActor
-@Test func unmappedPreviewKeysReachTheResponderChain() throws {
-    let view = KeySwallowingView(frame: NSRect(x: 0, y: 0, width: 800, height: 300))
-    let panel = PreviewPanel(contentView: view)
-    #expect(panel.makeFirstResponder(view))
-    var commands: [PreviewCommand] = []
-    panel.onCommand = { commands.append($0) }
-
-    panel.sendEvent(keyEvent(0, in: panel, characters: "a"))
-
-    #expect(commands.isEmpty)
-    #expect(view.swallowed == [0])
 }

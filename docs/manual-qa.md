@@ -39,18 +39,25 @@ Otomatik test edilemeyen davranışlar. Her sürümden önce gerçek makinede.
       ardından ok tuşu çalışmalı.
 
 ## Büyük önizleme
-- [ ] Bir kart seçip Space: önizleme şeridin hemen üstünde, şeritle aynı
-      eksende açmalı. Şeridin başlığı "right-click a card for more · Space
-      previews · ⌘C copies".
+- [ ] Bir kart seçip Space: şerit yukarı doğru büyüyüp seçili kartı şeridin
+      üstünde, aynı cam levhada açmalı. Kartlar yerinde kalmalı, şerit kaymamalı.
+      Şeridin başlığı "right-click a card for more · Space previews · ⌘C copies".
 - [ ] Uzun bir metin: kaydırılabilmeli. Bir görsel: tam boy, oranı bozulmadan.
-- [ ] Space ya da Esc: önizleme kapanmalı, ok tuşları ve arama hemen çalışmalı.
+- [ ] Space ya da Esc: yalnızca önizleme kapanmalı, şerit açık kalmalı ve eski
+      yüksekliğine dönmeli. Esc bir kez daha: şeridi kapatmalı.
+- [ ] ← →: seçim gezdirirken önizleme yeni karta kaymalı; pencere içeriğe göre
+      yeniden boyutlanmalı. Önizleme açıkken bir harf yaz: önizleme kapanmalı,
+      arama çalışmalı.
 - [ ] ↵: yapıştırıp önizlemeyi ve şeridi kapatmalı; öndeki uygulama önde
       kalmalı. ⌥↵ süzgeçlerle yapıştırmalı.
 - [ ] Önizlemede metin sürükle-seç, ⌘C: panoya parça gelmeli, "kopyalandı"
-      sesi çalmalı, iki pencere de kapanmalı. Seçim olmadan ⌘C: kartın tamamı.
+      sesi çalmalı, şerit önizlemeyle birlikte kapanmalı. Seçim olmadan ⌘C:
+      kartın tamamı.
 - [ ] Arama yazarken Space: boşluk yazmalı, önizleme AÇILMAMALI.
 - [ ] Hassas (maskeli) bir kartın önizlemesi: içerik nokta olarak gelmeli,
       Reveal düğmesi açığa çıkarmalı. Kapayıp yeniden açınca yine maskeli.
+      Bir maskeli kartta Reveal'a basıp → ile sıradaki maskeli karta geçince o
+      kart da maskeli kalmalı.
 
 ## Metin seçme ve ⌘C
 - [ ] Bir kartın metnini sürükle: parça vurgulanmalı, seçili kart değişmemeli.
@@ -66,8 +73,11 @@ Otomatik test edilemeyen davranışlar. Her sürümden önce gerçek makinede.
 - [ ] İki kartta art arda seçim yapıp ⌘C: en son dokunulan parça gelmeli.
 
 ## Görünüm (macOS 26 ve üzeri)
-- [ ] Sekmeler, arama kutusu ve kart üstü kontroller cam görünümünde; kartlar
-      ve arka plan 0.2.0'daki gibi.
+- [ ] Şeridin kendisi, kartlar, sekmeler, arama kutusu ve kart üstü
+      kontroller cam görünümünde. Açık (beyaz) bir zemin üzerinde bile metin
+      okunur olmalı.
+- [ ] Önizleme açıkken şerit soluk griye dönmemeli: tek başınayken olduğu gibi
+      canlı görünmeli.
 - [ ] Elde macOS 14/15 varsa: görünüm 0.2.0 ile birebir aynı olmalı.
 
 ## Kısayol çakışması

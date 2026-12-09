@@ -59,18 +59,19 @@ public func stripCommand(keyCode: UInt16, characters: String?,
     return nil
 }
 
-/// Büyük önizleme penceresinin tuşları.
+/// Büyük önizlemenin tuşları.
 public enum PreviewCommand: Equatable, Sendable {
     case close
     case paste(filtered: Bool)
     case copy
 }
 
-/// Önizleme penceresinin tuş eşlemesi — şeridinkinden ayrı ve aynı biçimde saf.
+/// Önizlemenin tuş eşlemesi — şeridinkinden ayrı ve aynı biçimde saf.
 ///
-/// Şeritten farkı boş Space: orada arama yazarken boşluk, burada her zaman
-/// "kapat". Önizleme açıkken kullanıcı yazmıyor, bakıyor; açan tuşun
-/// kapatması da beklenen hareket.
+/// Şeritten farkı boş Space: orada arama yazarken boşluk, burada "kapat".
+/// Önizleme açıkken kullanıcı yazmıyor, bakıyor; açan tuşun kapatması da
+/// beklenen hareket. Arama yazılırken açık kalmış bir önizlemede boşluğun
+/// yine boşluk olması istisnası `stripKeyOwner`da.
 public func previewCommand(keyCode: UInt16,
                            modifiers: NSEvent.ModifierFlags) -> PreviewCommand? {
     let mods = modifiers.intersection([.command, .option, .control, .shift])
@@ -81,6 +82,35 @@ public func previewCommand(keyCode: UInt16,
     case 36: return .paste(filtered: mods.contains(.option))     // ↵
     default: return nil
     }
+}
+
+/// Önizleme açıkken basılan tuşun sahibi.
+public enum StripKeyOwner: Equatable, Sendable {
+    /// Önizlemenin tuşu: kapat, yapıştır, kopyala.
+    case preview(PreviewCommand)
+    /// Şeridin tuşu: ok tuşları, arama, ⌘N… — ya da hiçbirine eşlenmeyen.
+    case strip
+}
+
+/// Önizleme açıkken bir tuş önce kime gidiyor?
+///
+/// Önizleme şeritle AYNI pencerede açılıyor, yani tuşlar tek yerden geçiyor
+/// (bkz. `StripPanel.sendEvent`). Kural: önizleme açıkken önce ona soruluyor.
+/// Esc ve Space yalnızca önizlemeyi kapatıyor — bakmaya gelen biri tek Esc'le
+/// şeridi de kapatmış olmazdı.
+///
+/// Tek istisna arama yazarken basılan boş Space: önizleme süzgeçli bir listede
+/// sağ tıkla açılmış olabilir, orada da boşluk boşluktur (bkz. `stripCommand`).
+///
+/// ↵ ve ⌘C iki tarafta da aynı anlama geliyor; kural yine de tuş başına özel
+/// durum yazmadan eşlemenin tamamına dayanıyor.
+public func stripKeyOwner(isShowingPreview: Bool, isSearching: Bool,
+                          keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> StripKeyOwner {
+    guard isShowingPreview else { return .strip }
+    let keepsTyping = isSearching
+        && stripCommand(keyCode: keyCode, characters: " ", modifiers: modifiers, isSearching: true) == .type(" ")
+    if keepsTyping { return .strip }
+    return previewCommand(keyCode: keyCode, modifiers: modifiers).map(StripKeyOwner.preview) ?? .strip
 }
 
 /// Bir tuşun arama metnine girmeye hakkı var mı.

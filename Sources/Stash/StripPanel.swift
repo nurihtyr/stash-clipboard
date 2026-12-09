@@ -15,6 +15,15 @@ final class StripPanel: NSPanel {
     var onKey: ((NSEvent) -> Bool)?
     private var monitor: Any?
 
+    /// Önizleme açılmadan alınan çerçeve: ekranın görünür alanının genişliğinde,
+    /// alt kenarında, şerit yüksekliğinde. `show` her açılışta atıyor; önizleme
+    /// pencereyi bundan yukarı büyütüyor (bkz. `showPreview`) ve kapanınca buna
+    /// döndürüyor.
+    private(set) var baseFrame: NSRect = .zero
+    /// Pencerenin o an varmakta olduğu çerçeve. Tamamlanma bloğu kapıldığı
+    /// kareye değil buna oturuyor (bkz. `slide(to:)`).
+    private var targetFrame: NSRect = .zero
+
     /// Theme'den türetiliyor: sabit bir sayı, başlık büyüdüğünde seçili kartı
     /// sessizce kırpıyordu.
     static var height: CGFloat { Theme.stripHeight }
@@ -76,9 +85,37 @@ final class StripPanel: NSPanel {
         let area = screen.visibleFrame
         let frame = NSRect(x: area.minX, y: area.minY,
                            width: area.width, height: Self.height)
+        baseFrame = frame
         // Aşağıdan yukarı kayma: önce ekranın altına gizle, sonra yerine sür.
         setFrame(frame.offsetBy(dx: 0, dy: -Self.height), display: false)
         orderFrontOnActiveSpace()
+        slide(to: frame)
+        installDismissMonitor()
+    }
+
+    /// Önizleme için pencereyi yukarı büyütür: alt kenarı yerinde kalır, üst
+    /// kenarı şeridin taban çerçevesinden `height` kadar yükselir. Şerit
+    /// henüz kayma animasyonundayken de çağrılabilir.
+    func showPreview(height: CGFloat, on screen: NSScreen) {
+        slide(to: expandedStripFrame(base: baseFrame, previewHeight: height,
+                                     visibleArea: screen.visibleFrame))
+    }
+
+    /// Önizleme kapanınca pencereyi taban çerçevesine indirir.
+    func hidePreview() {
+        slide(to: baseFrame)
+    }
+
+    /// Pencereyi `frame`e kaydırır ve animasyonun son karesini garanti altına
+    /// alır. Şeridin açılışı, önizleme için yükseliş ve iniş aynı yoldan.
+    ///
+    /// Hedef sonradan değişebilir: şerit daha kayarken Space'e basılırsa
+    /// önizleme açılıyor ve ikinci bir animasyon başlıyor. Tamamlanma bloğu
+    /// o yüzden kapıldığı kareye değil EN GÜNCEL hedefe oturuyor; ilkinde
+    /// eski kare yazsaydı ilk animasyon bitince pencereyi önizlemenin altından
+    /// keserdi.
+    private func slide(to frame: NSRect) {
+        targetFrame = frame
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.18
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -98,10 +135,10 @@ final class StripPanel: NSPanel {
             // `setFrame`i bir tur sonraya ertelemek "son kare garanti" sözünü
             // zayıflatırdı, senkron ve doğru iş parçacığında kalmalı.
             MainActor.assumeIsolated {
-                self?.setFrame(frame, display: true)
+                guard let self else { return }
+                self.setFrame(self.targetFrame, display: true)
             }
         })
-        installDismissMonitor()
     }
 
     /// Paneli öne alır ve AKTİF Space'e bağlandığını doğrular.
