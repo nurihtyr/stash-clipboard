@@ -69,7 +69,7 @@ kullanıyor; güncelleyici her istek için yeni bir `URLSession` açıp bırakı
 derleyicinin iki uyarısı kapatıldı; kimse çağırmayan `ClipStore.search`
 kaldırıldı.
 
-**Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.****Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.** Belirti
+**Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.** Belirti
 0.2.0'da düzeltilenle birebir aynı ("ne kısayol ne menü çalışıyor, tek çare
 uygulamayı yeniden başlatmak") ama sebep başka: ortamda tam ekran bir Space
 varken pencere sunucusu paneli aktif OLMAYAN bir Space'e bağlıyor.
