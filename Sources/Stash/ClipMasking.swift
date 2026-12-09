@@ -29,3 +29,20 @@ func shouldMask(kind: ClipKind, text: String?) -> Bool {
     guard kind != .file else { return false }
     return SensitivePatterns.isSensitive(text)
 }
+
+extension Clip {
+    /// Kart ve büyük önizleme aynı soruyu soruyor: "bu içerik ekranda
+    /// maskelenmeli mi?" İkisinin ayrı cevabı olsaydı kartın sakladığını
+    /// önizlemenin göstermesi kaçınılmazdı.
+    var isSensitive: Bool { shouldMask(kind: kind, text: text) }
+
+    /// Türün kart üstündeki etiketi. Önizleme başlığında da aynı.
+    var typeLabel: String {
+        switch kind {
+        case .text: return "TEXT"
+        case .image: return "IMAGE"
+        case .link: return "LINK"
+        case .file: return "FILE"
+        }
+    }
+}
