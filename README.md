@@ -85,6 +85,13 @@ cp -R build/Stash.app /Applications/
 open /Applications/Stash.app
 ```
 
+Building needs **Xcode**, not just the Command Line Tools. On the macOS 27 SDK
+SwiftUI's `@State` is a macro, and the compiler plug-in it needs ships inside
+Xcode only — with the Command Line Tools selected, the build stops with
+`plugin for module 'SwiftUIMacros' not found`. `scripts/bundle.sh` switches to
+Xcode by itself when it's installed, without touching your `xcode-select`
+setting.
+
 A build you made yourself opens without any Gatekeeper prompt — the files never
 came from the internet, so they were never quarantined.
 
