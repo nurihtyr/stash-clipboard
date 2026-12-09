@@ -34,13 +34,12 @@ struct StripView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            LinearGradient(colors: [Theme.panelTop, Theme.panelBottom],
-                           startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(Theme.panelGradient)
         .overlay(alignment: .top) {
             Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1)
         }
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16))
+        .withDarkGlassScheme()
     }
 
     private var header: some View {
@@ -48,16 +47,7 @@ struct StripView: View {
             Text("Stash").font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white).kerning(0.5)
             ForEach(tabs, id: \.self) { entry in
-                Text(entry.title)
-                    .font(.system(size: 12))
-                    .padding(.horizontal, 13).padding(.vertical, 4)
-                    .background(Capsule().fill(model.tab == entry.tab
-                                               ? Theme.accent : Color.white.opacity(0.1)))
-                    .foregroundStyle(model.tab == entry.tab ? .white : Theme.body)
-                    .onTapGesture {
-                        model.tab = entry.tab
-                        try? model.reload()
-                    }
+                tabTitle(entry)
             }
             searchField
             Spacer()
@@ -66,10 +56,33 @@ struct StripView: View {
                      ? "Nothing copied yet."
                      : "No matching cards.")
                     .font(.system(size: 12)).foregroundStyle(Theme.label)
+            } else {
+                // Sağ tık menüsü, Space önizlemesi ve ⌘C kendiliğinden
+                // keşfedilmiyor; şeridin boş duran sağ ucunda üç kısa ipucu.
+                Text("right-click a card for more · Space previews · ⌘C copies")
+                    .font(.system(size: 11)).foregroundStyle(Theme.label.opacity(0.85))
             }
         }
         .padding(.horizontal, 22)
         .padding(.top, Theme.headerTopPadding)
+    }
+
+    /// Sekme başlığı. Seçili olan her sistemde düz vurgu renginde; seçili
+    /// olmayan macOS 26+'da cam kapsül, daha eskisinde bugünkü saydam dolgu
+    /// (bkz. `ControlSurface`).
+    @ViewBuilder
+    private func tabTitle(_ entry: TabEntry) -> some View {
+        let selected = model.tab == entry.tab
+        Text(entry.title)
+            .font(.system(size: 12))
+            .padding(.horizontal, 13).padding(.vertical, 4)
+            .foregroundStyle(selected ? .white : Theme.body)
+            .controlSurface(Capsule(), fill: Color.white.opacity(0.1),
+                            filled: selected ? Theme.accent : nil)
+            .onTapGesture {
+                model.tab = entry.tab
+                try? model.reload()
+            }
     }
 
     // Odağı buraya taşıyan gerçek bir NSTextField yok: yakalama klavye
@@ -109,8 +122,8 @@ struct StripView: View {
         // Genişlik sabit: boş/dolu arası geçişte şeridin geri kalanı
         // (sekmeler, boş durum metni) yer değiştirmesin diye.
         .frame(width: 210, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.cardFill))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.cardStroke))
+        .controlSurface(RoundedRectangle(cornerRadius: 8),
+                        fill: Theme.cardFill, stroke: Theme.cardStroke)
     }
 
     struct TabEntry: Hashable { let title: String; let tab: StripTab }
