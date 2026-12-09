@@ -14,11 +14,15 @@ private func textClip(_ text: String, at seconds: TimeInterval = 0) -> Clip {
          pinned: false, shelfID: nil, contentHash: text, byteSize: text.utf8.count)
 }
 
+// Arama yolu `clips(in:matching:)`: süzgeç SQL'in WHERE'inde. Bu iki test
+// LIKE joker kaçışının ve büyük/küçük harf duyarsızlığının orada tuttuğunu
+// kanıtlıyor — eski `search` fonksiyonuyla yazılmışlardı, üretim kodu onu
+// artık hiç çağırmıyordu.
 @Test func searchMatchesAnywhereInTheTextAndIgnoresCase() throws {
     let store = try makeStore()
     try store.insert(textClip("docker compose up", at: 1))
     try store.insert(textClip("brew install maccy", at: 2))
-    #expect(try store.search("COMPOSE", limit: 10).map(\.text) == ["docker compose up"])
+    #expect(try store.clips(in: .all, matching: "COMPOSE", limit: 10).map(\.text) == ["docker compose up"])
 }
 
 @Test func searchEscapesWildcardsSoTheyMatchLiterally() throws {
@@ -27,7 +31,19 @@ private func textClip(_ text: String, at seconds: TimeInterval = 0) -> Clip {
     let store = try makeStore()
     try store.insert(textClip("indirim %50", at: 1))
     try store.insert(textClip("başka bir şey", at: 2))
-    #expect(try store.search("%", limit: 10).map(\.text) == ["indirim %50"])
+    #expect(try store.clips(in: .all, matching: "%", limit: 10).map(\.text) == ["indirim %50"])
+}
+
+@Test func searchStaysInsideTheRequestedTab() throws {
+    // Süzgeç sekmeye göre SQL'de birleşiyor: arama, kullanıcının baktığı
+    // sekmin dışındaki kartları getirmemeli (C2).
+    let store = try makeStore()
+    let pinned = textClip("sabit compose", at: 1)
+    try store.insert(pinned)
+    try store.insert(textClip("geçici compose", at: 2))
+    try store.setPinned(true, id: pinned.id)
+    #expect(try store.clips(in: .pinned, matching: "compose", limit: 10).map(\.text) == ["sabit compose"])
+    #expect(try store.clips(in: .all, matching: "compose", limit: 10).count == 2)
 }
 
 @Test func pinningSurvivesAReadBack() throws {
