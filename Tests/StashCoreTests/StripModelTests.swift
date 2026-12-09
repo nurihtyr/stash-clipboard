@@ -34,8 +34,17 @@ final class TrustedKeys: KeystrokeSending {
 /// #expect'ler çağrının hemen ardından güvenle okunabiliyor.
 func immediateFocusRestoration(_ proceed: @escaping () -> Void) { proceed() }
 
+/// ⌘V gönderimini SAYAN sahte: kopyalama yolunun hiç tuş göndermediğini
+/// kanıtlamak için — `TrustedKeys` saymaz, çünkü gönderime "evet" der ve
+/// geçer.
+private final class CountingKeys: KeystrokeSending {
+    var isTrusted = true
+    private(set) var sentCount = 0
+    func sendCommandV() -> Bool { sentCount += 1; return true }
+}
+
 @MainActor
-private func makeModel(_ texts: [String]) throws -> (StripModel, ClipStore, RecordingWriter) {
+private func makeModel(_ texts: [String], keys: KeystrokeSending = TrustedKeys()) throws -> (StripModel, ClipStore, RecordingWriter) {
     let dir = URL(fileURLWithPath: NSTemporaryDirectory())
         .appendingPathComponent("stash-core-\(UUID().uuidString)")
     let store = try ClipStore(directory: dir)
@@ -47,7 +56,7 @@ private func makeModel(_ texts: [String]) throws -> (StripModel, ClipStore, Reco
     }
     let writer = RecordingWriter()
     let model = StripModel(store: store,
-                           engine: PasteEngine(pasteboard: writer, keystrokes: TrustedKeys()),
+                           engine: PasteEngine(pasteboard: writer, keystrokes: keys),
                            settings: .defaults)
     try model.reload()
     return (model, store, writer)
@@ -344,6 +353,184 @@ private func makeModel(_ texts: [String]) throws -> (StripModel, ClipStore, Reco
     model.tab = .shelf(shelf.id)
     try model.reload()
     #expect(model.visible.map(\.id) == [movedID])
+}
+
+// MARK: - Panoya kopyala ve önizle
+//
+// İki eylem de şeridin dışını (paneli kapatma, ses, önizleme)
+// ilgilendiriyor; model yalnızca isteği `onEvent`'ten geçiriyor.
+
+@MainActor @Test func copyingTheSelectedCardWritesItsExactTextAndSendsNoKeystroke() throws {
+    let keys = CountingKeys()
+    let (model, _, writer) = try makeModel(["bir", "iki"], keys: keys)
+    #expect(model.copySelectedToClipboard())
+    #expect(writer.lastText == "iki")
+    #expect(keys.sentCount == 0)
+}
+
+@MainActor @Test func copyingIgnoresThePasteFilters() throws {
+    // Filtreler yapıştırma anının sözleşmesi; "Copy" kartın içeriğini
+    // olduğu gibi vermeli — kullanıcı ⌥↵'ye basmadı.
+    let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("stash-core-\(UUID().uuidString)")
+    let store = try ClipStore(directory: dir)
+    try store.insert(Clip(id: UUID(), createdAt: Date(), kind: .text, text: "  a   b  ",
+                          imagePath: nil, sourceBundleID: nil, sourceName: nil, pinned: false,
+                          shelfID: nil, contentHash: "x", byteSize: 8))
+    var settings = Settings.defaults
+    settings.activeFilters = [.collapseWhitespace]
+    let writer = RecordingWriter()
+    let model = StripModel(store: store,
+                           engine: PasteEngine(pasteboard: writer, keystrokes: TrustedKeys()),
+                           settings: settings)
+    try model.reload()
+    #expect(model.copySelectedToClipboard())
+    #expect(writer.lastText == "  a   b  ")
+}
+
+@MainActor @Test func copyingACardByItsIDWorksOnThatCardNotTheSelectedOne() throws {
+    let (model, _, writer) = try makeModel(["bir", "iki", "üç"])
+    let lastID = try #require(model.visible.last?.id) // "bir", seçili değil
+    #expect(model.copyToClipboard(id: lastID))
+    #expect(writer.lastText == "bir")
+    #expect(model.selectedIndex == 0, "kopyalamak seçimi değiştirmemeli")
+}
+
+@MainActor @Test func copyingAnImageCardSendsTheBytesAndTheFilesLocation() throws {
+    let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("stash-core-\(UUID().uuidString)")
+    let store = try ClipStore(directory: dir)
+    let imageFile = dir.appendingPathComponent("real.png")
+    let bytes = Data([0x89, 0x50, 0x4E, 0x47])
+    try bytes.write(to: imageFile)
+    try store.insert(Clip(id: UUID(), createdAt: Date(), kind: .image, text: nil,
+                          imagePath: imageFile.path, sourceBundleID: nil, sourceName: nil,
+                          pinned: false, shelfID: nil, contentHash: "real-img", byteSize: bytes.count))
+    let keys = CountingKeys()
+    let writer = RecordingWriter()
+    let model = StripModel(store: store,
+                           engine: PasteEngine(pasteboard: writer, keystrokes: keys),
+                           settings: .defaults)
+    try model.reload()
+
+    #expect(model.copySelectedToClipboard())
+    #expect(writer.lastImage == bytes)
+    #expect(writer.lastFileURL == URL(fileURLWithPath: imageFile.path))
+    #expect(keys.sentCount == 0)
+}
+
+@MainActor @Test func copyingAPrunedImageCardReportsFailureAndWritesNothing() throws {
+    // Budanmış görselin içeriği artık diskte değil. Sessizce "kopyalandı"
+    // demek kullanıcıyı panoda eski içeriği bulmakla baş başa bırakırdı.
+    let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("stash-core-\(UUID().uuidString)")
+    let store = try ClipStore(directory: dir)
+    try store.insert(Clip(id: UUID(), createdAt: Date(), kind: .image, text: nil,
+                          imagePath: nil, sourceBundleID: nil, sourceName: nil,
+                          pinned: false, shelfID: nil, contentHash: "pruned-img", byteSize: 0))
+    let writer = RecordingWriter()
+    let model = StripModel(store: store,
+                           engine: PasteEngine(pasteboard: writer, keystrokes: TrustedKeys()),
+                           settings: .defaults)
+    try model.reload()
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+
+    #expect(model.copySelectedToClipboard() == false)
+    #expect(writer.lastText == nil)
+    #expect(writer.lastImage == nil)
+    #expect(events.isEmpty)
+}
+
+@MainActor @Test func copyingAnUnknownOrMissingCardDoesNothing() throws {
+    let (model, _, writer) = try makeModel(["tek"])
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+    #expect(model.copyToClipboard(id: UUID()) == false)
+    // Boş şeritte seçili kart yok.
+    try model.delete(id: model.visible[0].id)
+    #expect(model.copySelectedToClipboard() == false)
+    #expect(writer.lastText == nil)
+    #expect(events.isEmpty)
+}
+
+@MainActor @Test func copyingEmitsExactlyOneCopiedEvent() throws {
+    let (model, _, _) = try makeModel(["bir"])
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+    #expect(model.copySelectedToClipboard())
+    #expect(events == [.copiedToClipboard])
+}
+
+@MainActor @Test func requestingAPreviewSelectsThatCardAndEmitsItsID() throws {
+    // Önizleme tuşları seçili karta bakar: önizlenen kart seçili olmalı,
+    // yoksa ↵ ekrandaki değil başka bir kartı yapıştırırdı.
+    let (model, _, _) = try makeModel(["bir", "iki", "üç"])
+    let requestedID = try #require(model.visible.last?.id) // "bir"
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+    model.requestPreview(id: requestedID)
+    #expect(events == [.previewRequested(requestedID)])
+    #expect(model.visible[model.selectedIndex].id == requestedID)
+}
+
+@MainActor @Test func requestingAPreviewOfTheSelectedCardEmitsItsID() throws {
+    let (model, _, _) = try makeModel(["bir", "iki"])
+    model.moveSelection(by: 1)
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+    model.requestPreviewOfSelected()
+    #expect(events == [.previewRequested(model.visible[1].id)])
+}
+
+@MainActor @Test func previewRequestsForUnknownCardsOrAnEmptyStripEmitsNothing() throws {
+    let (model, _, _) = try makeModel(["bir"])
+    var events: [StripModel.StripEvent] = []
+    model.onEvent = { events.append($0) }
+    model.requestPreview(id: UUID())
+    #expect(events.isEmpty)
+    #expect(model.selectedIndex == 0, "bilinmeyen kart seçimi oynatmamalı")
+    try model.delete(id: model.visible[0].id)
+    model.requestPreviewOfSelected()
+    #expect(events.isEmpty)
+}
+
+// Kart içindeki metin seçimleri seçili karta bağlı: seçim her yeniden
+// yapılışında silinirler (bkz. StripModel.textEpoch).
+
+@MainActor @Test func selectingACardClearsTextSelectionsEvenWhenItIsAlreadySelected() throws {
+    // Bir kartta sürükleyip metin seçip sonra AYNI kartı tıklamak da "bu
+    // kart" demek: eski seçim silinmezdiyse ⌘C onu kopyalamaya devam ederdi.
+    let (model, _, _) = try makeModel(["bir", "iki"])
+    let start = model.textEpoch
+
+    model.select(index: 1) // seçim değişti
+    #expect(model.textEpoch == start + 1)
+
+    let afterMove = model.textEpoch
+    model.select(index: 1) // aynı kart
+    #expect(model.textEpoch == afterMove + 1)
+}
+
+@MainActor @Test func movingTheSelectionClearsTextSelectionsOnlyWhenItActuallyMoves() throws {
+    let (model, _, _) = try makeModel(["bir", "iki"])
+    let start = model.textEpoch
+
+    model.moveSelection(by: -1) // zaten baştayız, seçim değişmedi
+    #expect(model.textEpoch == start)
+
+    model.moveSelection(by: 1)
+    #expect(model.textEpoch == start + 1)
+}
+
+@MainActor @Test func selectingByIDLandsOnThatCardAndIgnoresUnknownIDs() throws {
+    let (model, _, _) = try makeModel(["bir", "iki"])
+
+    model.select(id: model.visible[1].id)
+    #expect(model.selectedIndex == 1)
+
+    model.select(id: UUID()) // süzgeçten düşmüş bir kart
+    #expect(model.selectedIndex == 1)
 }
 
 @MainActor @Test func defaultBlocklistCoversThePasswordManagers() {

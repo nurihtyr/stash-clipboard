@@ -50,6 +50,15 @@ final class SoundFeedbackController {
         player.play(.captured)
     }
 
+    /// Kart menüsündeki "Copy" ve `⌘C` (bkz. `AppDelegate.finishCopy`):
+    /// içerik panoya yazıldı ama öndeki uygulamaya gitmedi —
+    /// `copiedOnly*` yapıştırma sonuçlarındaki gibi dürüstçe "kopyalandı"
+    /// sesi.
+    func copied() {
+        guard settingsStore.settings.soundsEnabled else { return }
+        player.play(.captured)
+    }
+
     /// `AppDelegate.finishPaste`den çağrılır; sonucu `soundForPasteOutcome`
     /// üzerinden dürüst sese çevirir.
     func pasted(_ outcome: PasteOutcome) {

@@ -14,7 +14,19 @@ public final class StripModel: ObservableObject {
     @Published public var query: String = ""
     @Published public var tab: StripTab = .all
     @Published public private(set) var visible: [Clip] = []
-    @Published public private(set) var selectedIndex: Int = 0
+    @Published public private(set) var selectedIndex: Int = 0 {
+        // Seçili kart değişince kart içindeki metin seçimleri silinir.
+        didSet { if oldValue != selectedIndex { clearTextSelections() } }
+    }
+    /// Kart metinlerindeki seçimlerin silinme sayısı. Her artış, seçilebilir
+    /// metnin kimliğini değiştiriyor (bkz. `ClipCardView`): görünüm yeniden
+    /// kuruluyor, eski seçim yok oluyor.
+    ///
+    /// Neden gerekli: bir kartta sürükleyerek metin seçip sonra başka karta
+    /// geçilirse (ok tuşu, tıklama) o eski seçim görünümde kalabiliyor. ⌘C
+    /// "seçim varsa seçimi" kopyaladığı için, seçili kartın değil de eski
+    /// kartın parçasını panoya yolluyordu.
+    @Published public private(set) var textEpoch: Int = 0
     /// Kullanıcının oluşturduğu raflar; sekme çubuğu ve ⌃S menüsü bundan
     /// besleniyor. Tümü/Sabitlenen/Görseller burada YOK — onlar raf değil,
     /// mevcut alanlar üzerindeki süzgeçler (bkz. StripTab).
@@ -110,8 +122,22 @@ public final class StripModel: ObservableObject {
 
     public func select(index: Int) {
         guard visible.indices.contains(index) else { return }
+        // Seçim değişince `didSet` zaten siliyor. Değişmese de silmek gerek:
+        // aynı kartı yeniden seçmek de bir tıklamadır ("seçili olana geri
+        // dön" demek); başka kartta kalmış bir metin seçimi bu tıklamayla
+        // silinmezdi, ⌘C yine onu kopyalardı.
+        if selectedIndex == index { clearTextSelections() }
         selectedIndex = index
     }
+
+    /// Kimlikle seçim. Kartın KENDİ metnine tıklamak bu yoldan geliyor
+    /// (bkz. `ClipCardView`): orada indeks bilinmiyor, klibin kimliği biliniyor.
+    public func select(id: UUID) {
+        guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
+        select(index: index)
+    }
+
+    private func clearTextSelections() { textEpoch += 1 }
 
     /// `restoreFocus`u doğrudan `engine.paste`e aktarır, hiç dokunmadan —
     /// bu, panelin ne zaman/nasıl kapandığını bilen tek katmanın (AppDelegate)
@@ -215,5 +241,72 @@ public final class StripModel: ObservableObject {
         guard visible.contains(where: { $0.id == id }) else { return }
         try store.delete(id: id)
         try refreshPreservingSelection()
+    }
+
+    // MARK: - Panoya kopyala ve önizle
+    //
+    // İki eylem de şeridin ANSIKTAN çıkma, ses çalma ya da şeridi büyüterek
+    // önizleme açma gerektiriyor — hepsi bu modelin bilmediği katmanlarda
+    // (AppDelegate).
+    // Görünüm, modelin `onEvent` kanalından istekte bulunuyor; model ne paneli
+    // ne de sesi tanıyor, tıpkı `pasteSelected`in `restoreFocus`u dışarıdan
+    // alması gibi.
+
+    /// Şerit görünümünün yalnızca AppDelegate'in yapabildiği işleri istemesi
+    /// için tek kanal.
+    public enum StripEvent: Equatable {
+        /// Bir kartın içeriği panoya kopyalandı — yapıştırılmadı. Şeridi
+        /// kapatmak ve "kopyalandı" sesini çalmak çağırana kalmış.
+        case copiedToClipboard
+        /// Bu kartın büyük önizlemesi isteniyor.
+        case previewRequested(UUID)
+    }
+
+    public var onEvent: ((StripEvent) -> Void)?
+
+    /// Kartın içeriğini olduğu gibi panoya kopyalar; filtre uygulanmaz, `⌘V`
+    /// gönderilmez. İçerik artık diskte değilse (budanmış görsel) hiçbir şeye
+    /// dokunmadan false döner — kartın sahibi "kopyalandı" sanmasın.
+    @discardableResult
+    public func copyToClipboard(id: UUID) -> Bool {
+        guard let clip = visible.first(where: { $0.id == id }) else { return false }
+        if clip.kind == .image, let path = clip.imagePath,
+           let data = FileManager.default.contents(atPath: path) {
+            engine.copy(imageData: data, fileURL: URL(fileURLWithPath: path))
+        } else if let text = clip.text {
+            engine.copy(text: text)
+        } else {
+            return false
+        }
+        onEvent?(.copiedToClipboard)
+        return true
+    }
+
+    /// Seçili kartın içeriğini panoya kopyalar (bkz. `copyToClipboard(id:)`).
+    @discardableResult
+    public func copySelectedToClipboard() -> Bool {
+        guard visible.indices.contains(selectedIndex) else { return false }
+        return copyToClipboard(id: visible[selectedIndex].id)
+    }
+
+    /// Bu kartın büyük önizlemesini ister. Kart seçili HÂLE gelir: önizleme
+    /// tuşları (↵ ile yapıştır, `⌘C` ile kopyala) seçili karta bakar;
+    /// ekranda başka bir kart varken öndekinin değil de arkadakinin
+    /// yapıştırılması sessiz ve yanlış olurdu. Bu, `refreshPreservingSelection`
+    /// üstündeki ilkenin istisnası değil aynı ilkenin öbür yüzü — orada
+    /// "yan etkisiz" eylemler seçimi değiştirmez, burada kullanıcının açıkça
+    /// bu karta baktığı belli.
+    public func requestPreview(id: UUID) {
+        // Görünürde olmayan bir kart için istek YOK: "hakkında konuşulan kart"
+        // olmayınca olay da olmamalı, yoksa dinleyen taraf boşuna pencere
+        // açmaya kalkar.
+        guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
+        selectedIndex = index
+        onEvent?(.previewRequested(id))
+    }
+
+    public func requestPreviewOfSelected() {
+        guard visible.indices.contains(selectedIndex) else { return }
+        onEvent?(.previewRequested(visible[selectedIndex].id))
     }
 }

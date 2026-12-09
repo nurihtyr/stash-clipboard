@@ -8,15 +8,30 @@ import AppKit
 final class StripPanel: NSPanel {
     var onDismiss: (() -> Void)?
     /// Ham NSEvent burada saf stripCommand(...) eşlemesine çevrilip
-    /// yönlendiriliyor. true dönerse tuş yutulur (super'e gitmez); false
-    /// dönerse super.keyDown çalışır — böylece işlemediğimiz tuşlarda sistem
-    /// beep sesi yerine normal davranış (ya da sessizlik) olur.
+    /// yönlendiriliyor. true dönerse tuş yutulur (yanıt zincirine gitmez);
+    /// false dönerse `super.sendEvent` çalışır — böylece işlemediğimiz
+    /// tuşlarda sistem beep sesi yerine normal davranış (ya da sessizlik)
+    /// olur.
     var onKey: ((NSEvent) -> Bool)?
     private var monitor: Any?
+
+    /// Önizleme açılmadan alınan çerçeve: ekranın görünür alanının genişliğinde,
+    /// alt kenarında, şerit yüksekliğinde. `show` her açılışta atıyor; önizleme
+    /// pencereyi bundan yukarı büyütüyor (bkz. `showPreview`) ve kapanınca buna
+    /// döndürüyor.
+    private(set) var baseFrame: NSRect = .zero
+    /// Pencerenin o an varmakta olduğu çerçeve. Tamamlanma bloğu kapıldığı
+    /// kareye değil buna oturuyor (bkz. `slide(to:)`).
+    private var targetFrame: NSRect = .zero
 
     /// Theme'den türetiliyor: sabit bir sayı, başlık büyüdüğünde seçili kartı
     /// sessizce kırpıyordu.
     static var height: CGFloat { Theme.stripHeight }
+
+    /// Tek yerde: `show()` bunu her açılışta yeniden atıyor (bkz.
+    /// `orderFrontOnActiveSpace`), yani iki kopyası olamaz.
+    private static let stripBehavior: NSWindow.CollectionBehavior =
+        [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
 
     init(contentView view: NSView) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 800, height: Self.height),
@@ -25,7 +40,7 @@ final class StripPanel: NSPanel {
         self.contentView = view
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        collectionBehavior = Self.stripBehavior
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
@@ -36,11 +51,31 @@ final class StripPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    override func keyDown(with event: NSEvent) {
-        // Panel key olduğu için bütün tuşlar buraya düşer; işlemediğimizi
-        // super'e bırakıyoruz ki sistem sesleri boşuna çalmasın.
+    /// Klavye ve sağ tık yanıt zincirine düşmeden ÖNCE buraya geliyor.
+    ///
+    /// Tuşlar için: kart içinde metin seçilince o metnin görünümü ilk
+    /// yanıtlayıcı oluyor ve sonraki tuşların hepsini yutuyordu — yazma
+    /// aramaya gitmiyor, ok tuşları kart arasında gezmiyor, Space ve Esc hiçbir
+    /// şey yapmıyordu. Şeritte klavye daima şeridindir; seçilebilir metin
+    /// yalnızca fareyle seçilir ve ⌘C'nin ne kopyalayacağını belirler.
+    /// İşlenmeyen tuşlar `super`e bırakılıyor: panelde onları ilgilendiren
+    /// başka biri yoksa sistem sesleri boşuna çalmasın.
+    ///
+    /// Sağ tık için: kartın seçilebilir metni kendi menüsünü (Cut, Copy,
+    /// Font, …) öne çıkarıyor, kartın menüsü metnin üstünde hiç açılmıyordu.
+    /// SwiftUI `contextMenu`'sünü tıklanan YERE göre kuruyor; kök görünüm
+    /// olayla doğrudan sorulursa metnin altındaki kartın menüsünü veriyor.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .rightMouseDown {
+            contentView?.rightMouseDown(with: event)
+            return
+        }
+        guard event.type == .keyDown else {
+            super.sendEvent(event)
+            return
+        }
         if onKey?(event) == true { return }
-        super.keyDown(with: event)
+        super.sendEvent(event)
     }
 
     func show(on screen: NSScreen) {
@@ -50,9 +85,37 @@ final class StripPanel: NSPanel {
         let area = screen.visibleFrame
         let frame = NSRect(x: area.minX, y: area.minY,
                            width: area.width, height: Self.height)
+        baseFrame = frame
         // Aşağıdan yukarı kayma: önce ekranın altına gizle, sonra yerine sür.
         setFrame(frame.offsetBy(dx: 0, dy: -Self.height), display: false)
-        makeKeyAndOrderFront(nil)
+        orderFrontOnActiveSpace()
+        slide(to: frame)
+        installDismissMonitor()
+    }
+
+    /// Önizleme için pencereyi yukarı büyütür: alt kenarı yerinde kalır, üst
+    /// kenarı şeridin taban çerçevesinden `height` kadar yükselir. Şerit
+    /// henüz kayma animasyonundayken de çağrılabilir.
+    func showPreview(height: CGFloat, on screen: NSScreen) {
+        slide(to: expandedStripFrame(base: baseFrame, previewHeight: height,
+                                     visibleArea: screen.visibleFrame))
+    }
+
+    /// Önizleme kapanınca pencereyi taban çerçevesine indirir.
+    func hidePreview() {
+        slide(to: baseFrame)
+    }
+
+    /// Pencereyi `frame`e kaydırır ve animasyonun son karesini garanti altına
+    /// alır. Şeridin açılışı, önizleme için yükseliş ve iniş aynı yoldan.
+    ///
+    /// Hedef sonradan değişebilir: şerit daha kayarken Space'e basılırsa
+    /// önizleme açılıyor ve ikinci bir animasyon başlıyor. Tamamlanma bloğu
+    /// o yüzden kapıldığı kareye değil EN GÜNCEL hedefe oturuyor; ilkinde
+    /// eski kare yazsaydı ilk animasyon bitince pencereyi önizlemenin altından
+    /// keserdi.
+    private func slide(to frame: NSRect) {
+        targetFrame = frame
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.18
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -66,24 +129,67 @@ final class StripPanel: NSPanel {
             // bir sonraki kısayol basışı onu "kapatıyor": kullanıcı için şerit
             // bir daha hiç açılmıyor, üstelik menüden de açılmıyor. Ekranı
             // uyutup uyandırarak birebir üretildi.
-            self?.setFrame(frame, display: true)
+            //
+            // `assumeIsolated`: tamamlanma bloğu SDK'da nonisolated imzalı,
+            // ama AppKit onu her zaman ana iş parçacığında çağırıyor —
+            // `setFrame`i bir tur sonraya ertelemek "son kare garanti" sözünü
+            // zayıflatırdı, senkron ve doğru iş parçacığında kalmalı.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.setFrame(self.targetFrame, display: true)
+            }
         })
-        installDismissMonitor()
     }
 
-    /// Panelin gerçekten ekranda olup olmadığı. `isVisible` tek başına
-    /// yetmiyor: yukarıdaki takılma durumunda pencere "görünür" ama ekranın
-    /// dışında. `toggleStrip` buna bakmasa, takılmış bir paneli kapatmaya
-    /// çalışır ve kullanıcı şeridi bir daha hiç göremezdi.
+    /// Paneli öne alır ve AKTİF Space'e bağlandığını doğrular.
+    ///
+    /// `.canJoinAllSpaces` "her Space'te görün" demek, ama ortamda tam ekran
+    /// bir Space varken pencere sunucusu paneli bazen tek bir Space'e
+    /// iliştiriyor ve orada bırakıyor. Sonuç: AppKit'e göre pencere `isVisible`,
+    /// çerçevesi de ekranla kesişiyor, ama kullanıcının baktığı Space'te
+    /// ÇİZİLMİYOR. Bu haldeyken her kısayol basışı onu görünmeden aç/kapa
+    /// yapıyor; kısayol da menüdeki "Open Stash" da ölü görünüyor ve tek çare
+    /// uygulamayı yeniden başlatmak oluyor.
+    ///
+    /// Onarım: paneli geri çekip `collectionBehavior`ı yeniden atamak, pencere
+    /// sunucusunu Space üyeliğini baştan hesaplamaya zorluyor.
+    private func orderFrontOnActiveSpace() {
+        makeKeyAndOrderFront(nil)
+        guard !isOnActiveSpace else { return }
+        orderOut(nil)
+        collectionBehavior = []
+        collectionBehavior = Self.stripBehavior
+        makeKeyAndOrderFront(nil)
+    }
+
+    /// Panelin kullanıcının GERÇEKTEN gördüğü bir pencere olup olmadığı.
+    /// Üç şartın üçü de ayrı bir hatadan geliyor:
+    /// - `isVisible`: hiç açılmamış panel.
+    /// - `isOnActiveSpace`: başka bir Space'e bağlanmış panel (yukarıya bak).
+    /// - ekran kesişimi: animasyon çalışmadığı için ekranın altında kalmış panel.
+    ///
+    /// `toggleStrip` buna bakıyor: üçünden biri bile tutmuyorsa panel "kapalı"
+    /// sayılır ve KAPATILMAK yerine yeniden gösterilir — yani her iki takılma
+    /// durumu da bir sonraki basışta kendi kendini onarır.
     var isShowingOnScreen: Bool {
-        isVisible && stripIsOnScreen(panelFrame: frame,
-                                     screens: NSScreen.screens.map(\.visibleFrame))
+        stripIsShowing(isVisible: isVisible,
+                       isOnActiveSpace: isOnActiveSpace,
+                       panelFrame: frame,
+                       screens: NSScreen.screens.map(\.visibleFrame))
     }
 
     func dismiss() {
         removeDismissMonitor()
         orderOut(nil)
         onDismiss?()
+    }
+
+    /// Kurtarılamayan paneli sessizce bırakır: `dismiss()` değil, çünkü bu bir
+    /// kullanıcı eylemi değil — `onDismiss` çalışsaydı kullanıcının yazdığı
+    /// süzgeç, panel daha görünmeden silinirdi.
+    func retire() {
+        removeDismissMonitor()
+        orderOut(nil)
     }
 
     /// Dışarı tıklamayı yakalar. Panel key olduğu için resignKey tek başına
@@ -112,4 +218,16 @@ final class StripPanel: NSPanel {
 /// arasında yarım kalan bir panel de görünür sayılmalı.
 func stripIsOnScreen(panelFrame: NSRect, screens: [NSRect]) -> Bool {
     screens.contains { $0.intersects(panelFrame) }
+}
+
+/// "Kullanıcı bu paneli şu anda görüyor mu?" sorusunun tamamı.
+///
+/// Ayrı ve saf: `NSWindow`un üç ayrı özelliğini birleştiren kural, gerçek bir
+/// pencere ya da tam ekran bir Space kurmadan test edilebilsin diye. Kuralın
+/// yönü kritik — şüphede kalırsak "kapalı" demeliyiz: yanlışlıkla "kapalı"
+/// demek fazladan bir kez göstermek demek, yanlışlıkla "açık" demek ise şeridin
+/// bir daha hiç açılmaması demek.
+func stripIsShowing(isVisible: Bool, isOnActiveSpace: Bool,
+                    panelFrame: NSRect, screens: [NSRect]) -> Bool {
+    isVisible && isOnActiveSpace && stripIsOnScreen(panelFrame: panelFrame, screens: screens)
 }

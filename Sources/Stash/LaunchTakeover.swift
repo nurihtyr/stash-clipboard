@@ -30,6 +30,10 @@ func waitUntil(_ isDone: () -> Bool, ticks: Int, tick: () -> Void) -> Bool {
 ///
 /// Kapatılan kopya bizden ESKİ olabilir de olmayabilir de; her hâlükârda
 /// devralan biziz, çünkü kullanıcının en son açtığı kopya biziz.
+///
+/// `@discardableResult`: açılıştaki tek çağıran "başka kopya bulundu mu"
+/// sonucu kullanmıyor, yalnızca kapatılmalarını istiyor.
+@discardableResult
 @MainActor
 func takeOverFromOtherInstances(
     bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "",

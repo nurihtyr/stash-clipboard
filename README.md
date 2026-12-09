@@ -15,6 +15,11 @@ before anyone reads them over your shoulder.
 
 <img src="docs/images/strip.png" alt="The Stash strip: cards for an image, a note, a link, a masked token, a pinned command, a colour, and a file">
 
+<img src="docs/images/preview.png" alt="Space opens the selected card in a large preview that rises from the strip as one sheet, its whole text readable and selectable">
+
+On macOS 26 and later the strip is drawn with the system's Liquid Glass; on
+macOS 14–15 it keeps the solid 0.2.0 look.
+
 ## Why it exists
 
 macOS has no clipboard history. The free managers are lists that show images as
@@ -36,6 +41,13 @@ point. Stash tells them apart.
 **Pasting an image adapts to where it lands.** Notes gets the image. Terminal,
 which can't take images at all, gets the file path instead of nothing. Finder
 gets the file.
+
+**You can take a piece of a card.** Drag across the text in any card and press
+⌘C: you get just the selection. ⌘C with nothing selected puts the whole card on
+the clipboard instead, and the strip closes behind it. Space opens the selected
+card large above the strip — long text at a readable size, an image at full
+size — and from there ↵ pastes, ⌘C copies, and ← → step through the other cards. Right-clicking a card gives you
+Copy, Preview, Pin, Move to Shelf and Delete without reaching for the keyboard.
 
 **It catches ⌘⇧4 screenshots.** Those write straight to disk and never touch
 the clipboard, so no clipboard manager can see them. Stash can watch the folder
@@ -64,6 +76,9 @@ database is corrupt it's moved aside, never deleted.
   not just the database rows.
 - Card controls act on the card under your pointer, not the selected one — so
   reaching for the mouse never changes what ↵ would paste.
+- A text selection never outlives the card it was made in: clicking or arrowing
+  to another card drops it, so ⌘C can't hand you a piece of a card you've
+  already left.
 - Database integrity is checked at open with `PRAGMA quick_check`, so a
   half-written page surfaces then instead of failing mysteriously weeks later.
 - Startup is silent: whatever is already on the clipboard when Stash launches
@@ -84,6 +99,13 @@ cd stash-clipboard
 cp -R build/Stash.app /Applications/
 open /Applications/Stash.app
 ```
+
+Building needs **Xcode**, not just the Command Line Tools. On the macOS 27 SDK
+SwiftUI's `@State` is a macro, and the compiler plug-in it needs ships inside
+Xcode only — with the Command Line Tools selected, the build stops with
+`plugin for module 'SwiftUIMacros' not found`. `scripts/bundle.sh` switches to
+Xcode by itself when it's installed, without touching your `xcode-select`
+setting.
 
 A build you made yourself opens without any Gatekeeper prompt — the files never
 came from the internet, so they were never quarantined.
@@ -159,15 +181,26 @@ never sits there looking "on" while doing nothing.
 | ⌫ | Edit the search text |
 | ↵ | Paste |
 | ⌥↵ | Paste with filters applied |
+| Space | Preview the selected card — the strip grows upward to hold it |
+| ⌘C | Copy the text selected in a card — or the whole selected card |
 | ⌘1…⌘9 | Paste the card at that position |
 | ⌃P | Pin / unpin |
 | ⌃S | Move to shelf |
 | ⌘⌫ | Delete the card |
 | ⇥ | Switch tab |
-| Esc | Close |
+| Esc | Close the preview if one is open, otherwise the strip |
 
 ⌫ edits the search box rather than deleting a card — deleting moved to ⌘⌫ so
-you can't lose a card while typing a search.
+you can't lose a card while typing a search. For the same reason Space types a
+space while you're searching instead of opening the preview.
+
+With the preview open, Space or Esc closes it (the strip stays), ↵ (or ⌥↵)
+pastes, and ⌘C copies the text you selected in the preview — or the whole card if
+nothing is. ← and → move the preview from card to card; typing closes it.
+
+With the mouse, click a card to select it and drag across its text to select a
+piece of it. Selecting text leaves the selected card alone, and ⌘C always takes
+the selection when there is one.
 
 ## Privacy
 

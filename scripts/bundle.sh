@@ -6,6 +6,22 @@ CONFIG="${1:-release}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/build/Stash.app"
 
+# Araç zinciri seçimi. macOS 27 SDK'sinde SwiftUI'nin @State'i bir makro ve
+# derleyici eklentisi (libSwiftUIMacros) yalnızca Xcode ile geliyor; aktif
+# araç zinciri Command Line Tools iken derleme "plugin for module
+# 'SwiftUIMacros' not found" ile düşüyor. Çağıranın xcode-select tercihini
+# değiştirmiyoruz, yalnızca bu betiğin çevresinde Xcode'u gösteriyoruz.
+# Geliştirici zaten DEVELOPER_DIR verdiyse ona dokunmayız.
+if [ -z "${DEVELOPER_DIR:-}" ] && ! xcode-select -p | grep -q '\.app/'; then
+    for candidate in /Applications/Xcode*.app; do
+        if [ -d "$candidate/Contents/Developer" ]; then
+            export DEVELOPER_DIR="$candidate/Contents/Developer"
+            break
+        fi
+    done
+fi
+echo "Araç zinciri: $(xcode-select -p)"
+
 swift build -c "$CONFIG" --package-path "$ROOT"
 BIN_PATH="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)"
 

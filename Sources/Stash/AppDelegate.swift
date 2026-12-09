@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import HotKey
 import PasteboardKit
 import PasteEngine
@@ -19,6 +20,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var updateMenuItem: NSMenuItem?
     private var updateController: UpdateController?
     private var panel: StripPanel?
+    /// Seçili kartın büyük önizlemesi (Space): şerit penceresini yükselten,
+    /// içeriği ölçen ve kapatan tek yer (bkz. `PreviewPresenter`).
+    private let preview = PreviewPresenter()
+    private var subscriptions: Set<AnyCancellable> = []
     private var hotKey = HotKeyCenter()
     // Kayıtlı kombinasyonun sahibi. `settingsStore` bu iş için KULLANILAMAZ:
     // ayarlar penceresi mağazayı `onChange`den önce güncelliyor, bkz.
@@ -107,6 +112,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      keystrokes: SystemKeystrokeSender())
             let model = StripModel(store: store, engine: engine, settings: settingsStore.settings)
             self.model = model
+            // Görünümün şeridin dışını istemesinin tek kanalı (bkz.
+            // `StripModel.StripEvent`): ses çalmak, şeridi kapatmak ve
+            // önizlemeyi açmak bu katmanın işi, model bilmiyor.
+            model.onEvent = { [weak self] event in self?.handle(event) }
+            // Önizleme açıkken seçili kart değişirse önizleme ona kayar
+            // (bkz. `followSelectionWithPreview`). `@Published` değeri daha
+            // AYARLANMADAN bildiriyor; bir tur sonraya bırakınca yeni seçim
+            // okunabiliyor.
+            model.$selectedIndex
+                .dropFirst()
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in self?.followSelectionWithPreview() }
+                .store(in: &subscriptions)
 
             // blockedBundleIDs burada ClipCapture'a ulaşmazsa uygulamanın
             // merkezi mahremiyet sözü (şifre yöneticilerinden asla kopya
@@ -439,24 +457,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func toggleStrip() {
         // `isVisible` değil `isShowingOnScreen`: ekranın altında takılı kalmış
-        // bir panel "görünür" sayılıyor ve burada kapatılıyordu — kullanıcı
-        // şeridi bir daha hiç açamıyordu. Artık böyle bir panel yeniden
-        // gösteriliyor, yani durum kendi kendini onarıyor.
+        // ya da başka bir Space'e bağlanmış bir panel "görünür" sayılıyor ve
+        // burada kapatılıyordu — kullanıcı şeridi bir daha hiç açamıyordu.
+        // Artık böyle bir panel yeniden gösteriliyor, yani durum kendi kendini
+        // onarıyor.
         if let panel, panel.isShowingOnScreen { panel.dismiss(); return }
         guard let model else { return }
         try? model.reload()
-        let host = NSHostingView(rootView: StripView(model: model))
-        let panel = self.panel ?? StripPanel(contentView: host)
+        presentStrip(model: model)
+    }
+
+    /// Şeridi gösterir ve GÖSTERDİĞİNİ DOĞRULAR.
+    ///
+    /// `StripPanel.show` kendi içinde bir onarım deniyor (bkz.
+    /// `orderFrontOnActiveSpace`). O da tutmazsa elimizdeki pencere nesnesi
+    /// kurtarılamıyor demektir: pencere sunucusunun o pencere için tuttuğu
+    /// Space bağı kalıcı olmuş olur. Sıfırdan kurulan bir `NSPanel` her zaman
+    /// aktif Space'e iliştirildiği için son çare bu — ve maliyeti yok, içerik
+    /// görünümü (`NSHostingView`) zaten her açılışta yeniden kuruluyor.
+    ///
+    /// Bunun alternatifi kullanıcının uygulamayı elle yeniden başlatması —
+    /// hatanın bildirilme sebebi tam olarak buydu.
+    private func presentStrip(model: StripModel) {
+        let panel = configuredPanel(model: model, reusing: self.panel)
+        panel.show(on: Self.screenWithMouse())
+        guard !panel.isShowingOnScreen else { self.panel = panel; return }
+        panel.retire()
+        // Önizleme kurtarılamayan panelin içinde açıksa içeriğini bırak; yenisine
+        // temiz başla. Kapalı pencereyi eski yüksekliğine döndürmek boşuna.
+        preview.close(collapsing: false)
+        let replacement = configuredPanel(model: model, reusing: nil)
+        replacement.show(on: Self.screenWithMouse())
+        self.panel = replacement
+    }
+
+    private func configuredPanel(model: StripModel, reusing existing: StripPanel?) -> StripPanel {
+        let host = NSHostingView(rootView: StripContainerView(model: model, preview: preview))
+        // Pencerenin boyutunu yalnız pencere belirliyor, içerik kısıt
+        // getirmiyor: yükseklik önizleme açılıp kapanırken animasyonla
+        // değişiyor, içeriğin en küçük boyutu bu arada pencereye sınır
+        // olmasın.
+        host.sizingOptions = []
+        let panel = existing ?? StripPanel(contentView: host)
         panel.contentView = host
         // dismiss() panelin kapandığı HER yoldan geçer (Escape, tekrar
         // kısayola basma, dışarı tıklama) — süzgeci tek bir yerde temizlemek
         // için doğru kanca burası; her çağıran yerin bunu hatırlaması gerekmez.
-        panel.onDismiss = { [weak self] in self?.model?.query = "" }
+        // Önizleme de aynı pencerede: şerit hangi yoldan kapanırsa içerik de
+        // gitsin.
+        panel.onDismiss = { [weak self] in
+            self?.preview.close(collapsing: false)
+            self?.model?.query = ""
+        }
         panel.onKey = { [weak self] event in
             guard let self, let model = self.model else { return false }
+            // Önizleme açıkken önce ona soruluyor: Esc ve Space yalnızca
+            // önizlemeyi kapatıyor, şerit açık kalıyor (bkz. `stripKeyOwner`).
+            if case .preview(let command) = stripKeyOwner(
+                isShowingPreview: self.preview.isShowing, isSearching: !model.query.isEmpty,
+                keyCode: event.keyCode, modifiers: event.modifierFlags) {
+                self.handlePreview(command)
+                return true
+            }
             guard let command = stripCommand(keyCode: event.keyCode,
                                              characters: event.charactersIgnoringModifiers,
-                                             modifiers: event.modifierFlags) else { return false }
+                                             modifiers: event.modifierFlags,
+                                             isSearching: !model.query.isEmpty) else { return false }
             switch command {
             case .moveLeft: model.moveSelection(by: -1)
             case .moveRight: model.moveSelection(by: 1)
@@ -476,15 +542,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .dismiss:
                 self.panel?.dismiss()
             case .type(let char):
+                // Önizleme bakma hâli; aramayı düzenleyen her tuş onu kapatır.
+                self.preview.close()
                 model.query.append(char)
                 try? model.reload()
             case .backspace:
-                if !model.query.isEmpty { model.query.removeLast(); try? model.reload() }
+                if !model.query.isEmpty {
+                    self.preview.close()
+                    model.query.removeLast()
+                    try? model.reload()
+                }
+            case .preview:
+                model.requestPreviewOfSelected()
+            case .copy:
+                self.copyTextSelectionOrSelectedCard()
             }
             return true
         }
-        self.panel = panel
-        panel.show(on: Self.screenWithMouse())
+        return panel
+    }
+
+    // MARK: - Panoya kopyala ve büyük önizleme
+
+    /// `StripModel.onEvent`'ten gelen iki istek. Model ne sesi ne pencereyi
+    /// tanıyor; ikisinin de yapıldığı yer burası.
+    private func handle(_ event: StripModel.StripEvent) {
+        switch event {
+        case .copiedToClipboard: finishCopy()
+        case .previewRequested(let id): showPreview(of: id)
+        }
+    }
+
+    /// Kopyalamanın teslimatı: içerik panoda, kullanıcı ⌘V'ye kendisi basacak.
+    /// Şerit kapanıyor (paste'teki gibi: içeriği veren her eylem şeridi
+    /// kapatır) ve "kopyalandı" sesi çalınıyor — "yapıştırıldı" değil.
+    private func finishCopy() {
+        soundFeedback.copied()
+        panel?.dismiss()
+    }
+
+    /// Kartın ya da önizlemenin içinden bir parça seçilmişse onu, yoksa seçili
+    /// kartın tamamını kopyalar. Sıra önemli: önce seçimi denemeyip kartı
+    /// kopyalasaydık seçim sessizce yok sayılırdı.
+    private func copyTextSelectionOrSelectedCard() {
+        if panel?.copyTextSelection() != true { model?.copySelectedToClipboard() }
+    }
+
+    /// İstenen kartın büyük önizlemesini açar: şerit penceresi içeriğe göre
+    /// yükselir. Pencereyi büyüten `PreviewPresenter`; burada yalnızca bağlama.
+    private func showPreview(of id: UUID) {
+        guard let model, let strip = panel, strip.isShowingOnScreen,
+              let clip = model.visible.first(where: { $0.id == id }) else { return }
+        // Ekran taban çerçeveden okunuyor: pencere o an önizleme için yükselmiş
+        // de olabilir, onun üst kenarı başka bir ekrana taşmış olabilir.
+        preview.show(clip: clip, on: strip, screen: Self.screen(containing: strip.baseFrame))
+    }
+
+    /// Önizleme açıkken seçili kart değişirse önizleme yeni karta kayar: ok
+    /// tuşlarıyla gezinirken her kartın tamamı arka arkaya okunur. Liste boş
+    /// kaldıysa kapanır; önizleme kapalıysa dokunmaz.
+    private func followSelectionWithPreview() {
+        guard preview.isShowing, let model else { return }
+        guard model.visible.indices.contains(model.selectedIndex) else {
+            preview.close()
+            return
+        }
+        let id = model.visible[model.selectedIndex].id
+        if preview.content?.clip.id != id { showPreview(of: id) }
+    }
+
+    /// Önizleme açıkken basılan tuşlar (bkz. `stripKeyOwner`).
+    private func handlePreview(_ command: PreviewCommand) {
+        guard let model else { return }
+        switch command {
+        case .close:
+            preview.close()
+        case .paste(let filtered):
+            // ↵ şeritte ne yapıyorsa burada da o: şerit kapanır, içerik
+            // yapıştırılır. `dismiss` yolu önizlemeyi de kapatıyor.
+            attemptPaste(model: model, applyingFilters: filtered)
+        case .copy:
+            copyTextSelectionOrSelectedCard()
+        }
     }
 
     /// Şeridi kapatıp klavye odağını önce yapıştırılacak uygulamaya geri
@@ -662,6 +801,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func screenWithMouse() -> NSScreen {
         let location = NSEvent.mouseLocation
         return NSScreen.screens.first { $0.frame.contains(location) } ?? NSScreen.main!
+    }
+
+    /// Şeridin üzerinde durduğu ekran. Önizleme şeridin üstüne açılır; fare
+    /// o arada başka ekrana gitmiş olabilir, o zaman orayı değil şeridin
+    /// ekranını ölçmek gerekir.
+    static func screen(containing frame: NSRect) -> NSScreen {
+        let bottomEdge = NSPoint(x: frame.midX, y: frame.minY + 1)
+        return NSScreen.screens.first { $0.frame.contains(bottomEdge) } ?? screenWithMouse()
     }
 
     private func presentFatal(_ error: Error) {

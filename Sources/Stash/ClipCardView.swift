@@ -34,34 +34,28 @@ struct ClipCardView: View {
     @State private var newShelfName = ""
     @State private var shelfCreationError: String?
 
-    private var typeLabel: String {
-        switch clip.kind {
-        case .text: return "TEXT"
-        case .image: return "IMAGE"
-        case .link: return "LINK"
-        case .file: return "FILE"
-        }
-    }
-
-    private var isSensitive: Bool {
-        shouldMask(kind: clip.kind, text: clip.text)
-    }
-
+    // Tür etiketi ve "hassas mı" kararı Clip üzerinde tek yerde (bkz.
+    // ClipMasking.swift): büyük önizleme de aynı ikisini kullanıyor.
     private var displayText: String {
         guard let text = clip.text else { return "" }
-        guard isSensitive, !revealed else { return text }
+        guard clip.isSensitive, !revealed else { return text }
         return SensitivePatterns.mask(text)
     }
+
+    /// Kart üzerindeki metin seçilebilir mi? Yalnızca GERÇEK metin görünürken.
+    /// Maskeli kartta seçilecek şey nokta dizisi olurdu; orada çift tık hâlâ
+    /// "açığa çıkar" hareketi olarak kalmalı, sözcük seçmeyle çakışmamalı.
+    private var allowsTextSelection: Bool { !(clip.isSensitive && !revealed) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(typeLabel)
+                Text(clip.typeLabel)
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .kerning(0.6)
                     .foregroundStyle(Theme.label)
                 Spacer()
-                if isSensitive, !revealed {
+                if clip.isSensitive, !revealed {
                     Text("double-click to reveal")
                         .font(.system(size: 9)).foregroundStyle(Theme.label.opacity(0.7))
                 }
@@ -86,18 +80,14 @@ struct ClipCardView: View {
         .frame(width: Theme.cardWidth,
                height: isSelected ? Theme.cardHeightSelected : Theme.cardHeight,
                alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 11)
-                .fill(isSelected ? Theme.cardFillSelected : Theme.cardFill))
-        .overlay(
-            RoundedRectangle(cornerRadius: 11)
-                .stroke(isSelected ? Theme.cardStrokeSelected : Theme.cardStroke, lineWidth: 1))
+        .cardSurface(isSelected: isSelected)
         .shadow(color: .black.opacity(isSelected ? 0.4 : 0), radius: 10, y: 6)
         .animation(.easeOut(duration: 0.12), value: isSelected)
-        // count: 2 kasıtlı: tek tıklama zaten StripView'de seçim yapıyor
-        // (ForEach içindeki .onTapGesture { model.select(...) }); çift tık
-        // olmasaydı her seçim aynı zamanda açığa çıkarırdı.
-        .onTapGesture(count: 2) { revealed = true }
+        // Yalnızca MASKELİ kartta takılıyor (bkz. RevealOnDoubleClick): tek
+        // tıklama zaten StripView'de seçim yapıyor, çift tık ise açığa
+        // çıkarıyor. Seçilebilir metinli bir karta da takılsaydı sözcük
+        // seçmeyle çakışırdı.
+        .modifier(RevealOnDoubleClick(isEnabled: clip.isSensitive && !revealed) { revealed = true })
         // Kontroller kartın üstüne BİNDİRİLİYOR (overlay), VStack'e satır
         // olarak eklenmiyor: aksi halde görünmelerinin kendisi kartın
         // boyunu değiştirip metni kaydırırdı — brief'in yasakladığı tam da
@@ -107,6 +97,10 @@ struct ClipCardView: View {
             if controlsVisible { hoverControls.padding(8) }
         }
         .onHover { hovering in isHovering = hovering }
+        // Sağ tık: hover kontrollerindekilere aynı eylemler, tek menüde.
+        // Fareyle keşfedilen ikinci yol (issue #3'ün ilk isteği bu menüdeki
+        // "Copy").
+        .contextMenu { cardMenu }
         .alert("New Shelf", isPresented: $showingNewShelfPrompt) {
             TextField("Shelf name", text: $newShelfName)
             Button("Create") { createShelfAndMove() }
@@ -122,6 +116,21 @@ struct ClipCardView: View {
         } message: {
             Text(shelfCreationError ?? "")
         }
+    }
+
+    /// Sağ tık menüsü. Hover kontrolleriyle AYNI ilkeyi izliyor: tıklanan
+    /// kart üzerinde çalışır, seçili kart üzerinde değil.
+    @ViewBuilder private var cardMenu: some View {
+        // Maskeli kartta da kopyalanabilir: içerik zaten kullanıcının kendi
+        // panosundan geldi, "Copy" onu geri götürüyor. Gizleyen şey omuz
+        // üstünden okunma tehlikesi — ekran — panonun kendisi değil.
+        Button("Copy") { model.copyToClipboard(id: clip.id) }
+        Button("Preview") { model.requestPreview(id: clip.id) }
+        Divider()
+        Button(clip.pinned ? "Unpin" : "Pin") { try? model.togglePin(id: clip.id) }
+        Menu("Move to Shelf") { shelfMenuItems }
+        Divider()
+        Button("Delete", role: .destructive) { try? model.delete(id: clip.id) }
     }
 
     /// Sabitle düğmesi + ⋯ taşma menüsü. İkisi de HOVERED kartı hedefler,
@@ -145,21 +154,7 @@ struct ClipCardView: View {
             // genişlikte iki ikon zaten sıkışık dururdu, ve yıkıcı eylemi bir
             // kademe gömmek bilinçli bir seçim (brief'in gerekçesi).
             Menu {
-                Menu("Move to shelf") {
-                    ForEach(model.shelves) { shelf in
-                        Button(shelf.name) {
-                            try? model.moveToShelf(id: clip.id, shelfID: shelf.id)
-                        }
-                    }
-                    if !model.shelves.isEmpty { Divider() }
-                    Button("New Shelf…") {
-                        newShelfName = ""
-                        showingNewShelfPrompt = true
-                    }
-                }
-                Button("Delete", role: .destructive) {
-                    try? model.delete(id: clip.id)
-                }
+                shelfMenuItems
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 11, weight: .bold))
@@ -172,14 +167,31 @@ struct ClipCardView: View {
             .help("Move to shelf (⌃S) · Delete (⌘⌫)")
         }
         .padding(4)
-        .background(Capsule().fill(Theme.cardFillSelected))
-        .overlay(Capsule().strokeBorder(Theme.cardStroke, lineWidth: 1))
+        // Basılabilir düğmelerin yüzeyi: macOS 26+'da etkileşimli cam,
+        // daha eskisinde bugünkü dolgu (bkz. ControlSurface).
+        .controlSurface(Capsule(), fill: Theme.cardFillSelected,
+                        stroke: Theme.cardStroke, interactive: true)
+    }
+
+    /// "Rafa taşı" listesi. Hover menüsü ve sağ tık menüsü aynı listeyi
+    /// basıyor; raf ekleme/silme davranışı tek yerde kalsın diye ayrı.
+    @ViewBuilder private var shelfMenuItems: some View {
+        ForEach(model.shelves) { shelf in
+            Button(shelf.name) {
+                try? model.moveToShelf(id: clip.id, shelfID: shelf.id)
+            }
+        }
+        if !model.shelves.isEmpty { Divider() }
+        Button("New Shelf…") {
+            newShelfName = ""
+            showingNewShelfPrompt = true
+        }
     }
 
     /// `try? model.createShelf` yerine hatayı yakalayıp gösteriyor: boş ad
     /// `createShelf`i StoreError ile düşürür (bkz. AppDelegate'teki ⌃S
     /// akışının aynı gerekçesi), sessizce yutmak kullanıcıyı "Oluştur"a
-    /// bastığı hâlde hiçbir şey olmamış gibi bırakırdı.
+    /// bastığı hâlâ hiçbir şey olmamış gibi bırakırdı.
     private func createShelfAndMove() {
         let name = newShelfName
         newShelfName = ""
@@ -211,12 +223,38 @@ struct ClipCardView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         } else {
-            Text(displayText)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Theme.body)
-                .lineLimit(6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Metin seçilebilir (issue #3'ün ikinci isteği): kart içinden bir
+            // parçayı sürükleyip ⌘C ile almak. Seçim varken ⌘C seçimi kopyalar,
+            // yoksa seçili kartın tamamını (bkz. AppDelegate, `.copy`).
+            //
+            // Koşullu seçim `if` ile, üçlü ifadeyle DEĞİL: `textSelection` bu
+            // SDK'da tek bir seçilebilirlik tipi kabul ediyor, `.enabled` ile
+            // `.disabled` aynı ifadede birleşemiyor.
+            if allowsTextSelection {
+                // Kimlik seçim sayacına bağlı: seçili kart değişince metin
+                // görünümü yeniden kuruluyor, başka kartta kalmış eski seçim
+                // ⌘C'ye bir daha görünmüyor (bkz. StripModel.textEpoch).
+                bodyText
+                    .id(model.textEpoch)
+                    .textSelection(.enabled)
+                    // Seçilebilir metin tıklamayı yutuyor: kart seviyesindeki
+                    // onTapGesture (StripView) metne tıklayınca çalışmıyor,
+                    // tıklanan kart seçilmiyordu. Eşzamanlı hareket metne
+                    // TIKLAMAYI görüyor; sürüklemeyi görmüyor — sürükleme
+                    // yalnızca metin seçiyor, seçili kartı değiştirmiyor.
+                    .simultaneousGesture(TapGesture().onEnded { model.select(id: clip.id) })
+            } else {
+                bodyText
+            }
         }
+    }
+
+    private var bodyText: some View {
+        Text(displayText)
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.body)
+            .lineLimit(6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     /// Görsel önizlemesi.
@@ -245,4 +283,21 @@ struct ClipCardView: View {
             .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
+}
+
+/// Maskeli kartta çift tıkla açığa çıkarma. `isEnabled` yalnızca maskeli
+/// kartta doğru; kapalıyken HİÇ hareket takılmıyor — koşullu hareket
+/// `onTapGesture`'a `if` verilemediği için ayrı bir değiştirici.
+private struct RevealOnDoubleClick: ViewModifier {
+    let isEnabled: Bool
+    let reveal: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.onTapGesture(count: 2, perform: reveal)
+        } else {
+            content
+        }
+    }
 }

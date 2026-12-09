@@ -298,21 +298,6 @@ public final class ClipStore {
         return rowToClip(stmt)
     }
 
-    /// LIKE joker karakterlerini kaçırır. Bunu yapmazsak kullanıcının yazdığı
-    /// % veya _ bütün geçmişi eşleştirir ve arama bozuk görünür.
-    public func search(_ term: String, limit: Int) throws -> [Clip] {
-        let escaped = term
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "%", with: "\\%")
-            .replacingOccurrences(of: "_", with: "\\_")
-            .replacingOccurrences(of: "'", with: "''")
-        return try query("""
-            SELECT * FROM clips
-            WHERE text LIKE '%\(escaped)%' ESCAPE '\\'
-            ORDER BY createdAt DESC LIMIT \(limit)
-            """)
-    }
-
     public func setPinned(_ pinned: Bool, id: UUID) throws {
         try exec("UPDATE clips SET pinned = \(pinned ? 1 : 0) WHERE id = '\(id.uuidString)';")
     }

@@ -167,19 +167,36 @@ private func withTemporaryDirectory<T>(_ body: (URL) throws -> T) throws -> T {
     }
 }
 
+/// Yalnızca kendi geçici dizinini kullanan `FileManager`. `UpdateInstaller`
+/// çalışma dizinini `fileManager.temporaryDirectory` altına açıyor; bu sahte
+/// sayesinde test, genel geçici dizini saymak zorunda kalmıyor.
+private final class ScopedTemporaryFileManager: FileManager {
+    let scopedTemporaryDirectory: URL
+
+    init(scopedTemporaryDirectory: URL) {
+        self.scopedTemporaryDirectory = scopedTemporaryDirectory
+        super.init()
+    }
+
+    override var temporaryDirectory: URL { scopedTemporaryDirectory }
+}
+
 @Test func aRejectedUpdateLeavesNothingBehindOnDisk() throws {
+    // Reddedilen bir kurulum açtığı her şeyi silmeli. Eskiden bu, genel
+    // geçici dizindeki "stash-update-" girdileri öncesi/sonrası sayılarak
+    // doğrulanıyordu — ama aynı paketteki diğer kurulum testleri paralel
+    // koşarken o girdiler tam bu sayımların arasında belirip kaybolabiliyor;
+    // test tek başına geçiyor, birlikte deterministik olarak düşüyordu.
+    // Kurulum artık bu teste özel bir dizine yapılıyor ve iddia daha güçlü:
+    // dizin sonunda tamamen boş.
     try withTemporaryDirectory { directory in
+        let staging = directory.appendingPathComponent("staging", isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         let app = try makeFakeApp(bundleID: "com.example.other", version: "0.2.0", in: directory)
         let zip = try zipUp(app, in: directory)
-        let before = try FileManager.default.contentsOfDirectory(
-            atPath: FileManager.default.temporaryDirectory.path)
-            .filter { $0.hasPrefix("stash-update-") }
-        _ = try? UpdateInstaller(policy: policy)
+        _ = try? UpdateInstaller(policy: policy, fileManager: ScopedTemporaryFileManager(scopedTemporaryDirectory: staging))
             .stageVerifiedApp(fromZip: zip, expectedVersion: AppVersion("0.2.0")!)
-        let after = try FileManager.default.contentsOfDirectory(
-            atPath: FileManager.default.temporaryDirectory.path)
-            .filter { $0.hasPrefix("stash-update-") }
-        #expect(after.count == before.count)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path).isEmpty)
     }
 }
 

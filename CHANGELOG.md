@@ -1,5 +1,86 @@
 # Changelog
 
+## 0.3.0
+
+**Yeni — kartın tamamı yerine bir parçasını al.** Kart içindeki metin artık
+seçilebilir: sürükle, ⌘C. Seçim yokken ⌘C seçili kartın tamamını panoya
+kopyalıyor ve şeridi kapatıyor; yapıştırmıyor, ⌘V'ye sen basıyorsun.
+"Kopyalandı" sesi de kopyalamanın sesi, yapıştırmanın değil. Maskeli kart
+açığa çıkarılmadan seçilemiyor. Fareyle iki hareket birbirine karışmıyor: tek
+tık kartı seçiyor, sürükleme yalnızca metni. Başka karta geçmek (ok tuşu ya da
+tıklama) metin seçimini siliyor — ⌘C, bir önceki karttan kalan bir parçayı
+kopyalayamaz. İki kartta birden seçim kalırsa en son dokunulan kopyalanıyor.
+
+**Yeni — Space ile büyük önizleme.** Seçili kart şeridin üstünde açılıyor ve
+şeritle AYNI pencerede: şerit yukarı doğru uzuyor, alt kenarı ve kartlar yerinde
+kalıyor. Uzun metin kaydırılır ve seçilebilir, görsel tam boy ve oranı bozulmadan
+görünür. Space ya da Esc yalnızca önizlemeyi kapatıyor, şerit açık kalıyor; ↵
+yapıştırır (⌥↵ süzgeçlerle), ⌘C seçimi kopyalar — seçim yoksa kartın tamamını.
+← → seçimi gezdirirken önizleme de yeni karta kayıyor. Arama yazarken Space boşluk
+yazmaya devam ediyor; yazmaya başlamak açık önizlemeyi kapatıyor. Hassas içerik
+önizlemede de maskeli açılıyor ve bir kartta "Reveal" denmiş olması sıradaki
+maskeli kartı açmıyor.
+
+**Yeni — sağ tık menüsü.** Kartın herhangi bir yerinde: Copy, Preview, Pin /
+Unpin, Move to Shelf, Delete. Hover kontrollerindeki ilke aynen geçerli: menü
+tıklanan kart üzerinde çalışır, seçili kart üzerinde değil.
+
+**Yeni — macOS 26 ve üzerinde Liquid Glass.** Şeridin kendisi, kartlar, sekme
+kapsülleri, arama kutusu ve kart üstü kontroller sistemin Liquid Glass yüzeyiyle
+çiziliyor: arka plan camdan seçiliyor, kenarlarda ışık kırılıyor. Cam koyu mor bir
+tonla ve %30 karartmayla çekiliyor; onsuz açık bir zemin üzerinde 10–11pt'lik
+etiketler 3,7:1'e düşüyordu, şimdi gövde metni 6,8:1 ve etiketler 4,5:1 (beyaz
+zemin üzerinde, ekran görüntüsünden ölçüldü). Önizleme de bu yüzden ayrı pencere
+değil: cam, klavye odağı olmayan pencerede soluk griye dönüyor ve üstündeki metin
+2,9:1'e düşüyordu. macOS 14–15'te görünüm 0.2.0'daki gibi kalıyor.
+
+Bu üçü gerçek paneller üzerinde sentetik fare ve klavye olaylarıyla doğrulandı.
+Sırasında seçilebilir metnin açtığı üç sorun bulundu ve kapatıldı; hiçbiri
+0.2.0'da yoktu, üçü de bu sürümde yaşanmış olurdu:
+
+- Metin seçilince o metnin görünümü klavyeyi ele geçiriyordu: yazma aramaya
+  gitmiyor, ok tuşları gezmiyor, Space ve Esc hiçbir şey yapmıyordu. Şerit
+  tuşları artık yanıt zincirine düşmeden önce alıyor; önizleme aynı pencerede
+  olduğu için onun tuşları da aynı yerden geçiyor.
+- Kartın metnine tek tıklamak kartı seçmiyordu (seçilebilir metin tıklamayı
+  yutuyordu). Metnin kendisine takılan eşzamanlı hareket tıklamayı görüyor,
+  sürüklemeyi görmüyor.
+- Metnin üstünde sağ tık sistem metin menüsünü (Cut, Copy, Font, …) açıyordu.
+  Sağ tık artık doğrudan kök görünüme gidiyor; SwiftUI menüyü tıklanan yere
+  göre kurduğu için doğru kartın menüsü açılıyor.
+
+⌘C'nin "seçim var mı" sorusu AppKit'in Services sözleşmesiyle yanıtlanıyor
+(`validRequestor` + `writeSelection`): ⌘C'nin normal yolu (`performKeyEquivalent`)
+SwiftUI'nin metin görünümünde tuşu "işlendi" sayıyor ama seçimi panoya
+yazmıyor.
+
+**Değişti — derlemek için Xcode gerekiyor.** macOS 27 SDK'sinde SwiftUI'nin
+`@State`'i makro oldu ve derleyici eklentisi yalnızca Xcode.app'ın içinde
+geliyor. Command Line Tools seçiliyken derleme `plugin for module
+'SwiftUIMacros' not found` ile düşüyor. `scripts/bundle.sh`, Xcode kuruluysa
+ona kendisi geçiyor (`xcode-select` ayarına dokunmadan).
+
+**Düzeltildi — özel kısayollar `⌥⌘#40` gibi görünüyordu.** Harfler, rakamlar ve
+düzenleme/ok/F tuşları artık gerçek adıyla gösteriliyor.
+
+**Küçük bulgular kapatıldı.** Küçük resim üretimi ImageIO'ya taşındı
+(`lockFocus` eski API'ydi); Ayarlardaki uyarı penceresi güncel `alert` API'sini
+kullanıyor; güncelleyici her istek için yeni bir `URLSession` açıp bırakıyordu;
+derleyicinin iki uyarısı kapatıldı; kimse çağırmayan `ClipStore.search`
+kaldırıldı.
+
+**Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.****Düzeltildi — tam ekran bir uygulama varken şerit bir daha açılmıyordu.** Belirti
+0.2.0'da düzeltilenle birebir aynı ("ne kısayol ne menü çalışıyor, tek çare
+uygulamayı yeniden başlatmak") ama sebep başka: ortamda tam ekran bir Space
+varken pencere sunucusu paneli aktif OLMAYAN bir Space'e bağlıyor.
+`.canJoinAllSpaces` bunu engellemiyor. Panel AppKit'e göre görünür, çerçevesi de
+ekranla kesişiyor — yani "açık" sayılıp kapatılıyordu; kullanıcının baktığı
+Space'te ise hiç çizilmiyordu. Artık "açık mı" sorusu Space üyeliğini de soruyor,
+panel açılırken yanlış Space'e bağlandıysa kendini onarıyor, onaramazsa sıfırdan
+kuruluyor (yeni bir pencere her zaman aktif Space'e iliştirilir). Tam ekran
+Terminal + komşu Space'e geçiş ile üretildi: düzeltmeden önce üst üste üç ölü
+basış, sonra 4/4 doğru aç/kapa.
+
 ## 0.2.0
 
 **Düzeltildi — kısayolu değiştirmek işe yaramıyordu.** Ayarlar'dan yeni bir
