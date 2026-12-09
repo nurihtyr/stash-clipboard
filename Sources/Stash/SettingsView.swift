@@ -284,9 +284,17 @@ struct SettingsView: View {
             accessibilityTrusted = AXIsProcessTrusted()
             launchAtLoginEnabled = LoginItem.isEnabled
         }
-        .alert(item: $errorAlert) { message in
-            Alert(title: Text(message.title), message: Text(message.detail),
-                 dismissButton: .default(Text("OK")))
+        // `alert(item:)` ve `Alert` yapısı macOS 12'den beri kullanımdan
+        // kalkmış; dağıtım hedefimizden eski oldukları için derleyici
+        // uyarmıyordu. Aynı bağlama-ödünce-nil deseni ClipCardView'daki raf
+        // hatası uyarısıyla aynı.
+        .alert(errorAlert?.title ?? "",
+               isPresented: Binding(
+                   get: { errorAlert != nil },
+                   set: { if !$0 { errorAlert = nil } })) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(errorAlert?.detail ?? "")
         }
     }
 
