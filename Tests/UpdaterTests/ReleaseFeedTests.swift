@@ -11,10 +11,10 @@ private func json(tag: String = "v0.2.0", body: String = "Fixes the shortcut.",
       "draft": \(draft),
       "prerelease": \(prerelease),
       "body": "\(body)",
-      "html_url": "https://github.com/selinihtyr/stash-clipboard/releases/tag/\(tag)",
+      "html_url": "https://github.com/nurihtyr/stash-clipboard/releases/tag/\(tag)",
       "assets": [
         {"name": "\(assetName)", "size": 2400000,
-         "browser_download_url": "https://github.com/selinihtyr/stash-clipboard/releases/download/\(tag)/\(assetName)"}
+         "browser_download_url": "https://github.com/nurihtyr/stash-clipboard/releases/download/\(tag)/\(assetName)"}
       ]
     }
     """.data(using: .utf8)!

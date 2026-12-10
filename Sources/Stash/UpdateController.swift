@@ -211,7 +211,7 @@ final class UpdateController: NSObject {
 
     private func openReleasesPage() {
         NSWorkspace.shared.open(URL(string:
-            "https://github.com/selinihtyr/stash-clipboard/releases")!)
+            "https://github.com/nurihtyr/stash-clipboard/releases")!)
     }
 
     // MARK: - Kurulum

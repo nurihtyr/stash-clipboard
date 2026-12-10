@@ -180,7 +180,7 @@ import Testing
 }
 
 @Test func aDockerImageReferenceIsNotMasked() {
-    #expect(!SensitivePatterns.isSensitive("ghcr.io/selinihtyr/gathr-api:sha-3f2a1b9"))
+    #expect(!SensitivePatterns.isSensitive("ghcr.io/nurihtyr/gathr-api:sha-3f2a1b9"))
 }
 
 @Test func aCompilerLocationIsNotMasked() {

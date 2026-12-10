@@ -3104,7 +3104,7 @@ yapıştırır.
 Homebrew paketi ve imzalı sürüm yok; kaynaktan kurulur.
 
 ```bash
-git clone https://github.com/selinihtyr/stash-clipboard.git
+git clone https://github.com/nurihtyr/stash-clipboard.git
 cd stash-clipboard
 ./scripts/bundle.sh
 cp -R build/Stash.app /Applications/

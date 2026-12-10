@@ -69,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Güncelleme kontrolünün baktığı yer ve kabul ettiği imza. Depo herkese
     /// açık olduğu için bu satırlar da denetlenebilir: Stash'in ağda konuştuğu
     /// tek adres ve indirdiği bir binary'yi çalıştırmasının tek şartı burada.
-    private static let updateOwner = "selinihtyr"
+    private static let updateOwner = "nurihtyr"
     private static let updateRepo = "stash-clipboard"
     private static let updateAssetName = "Stash.zip"
     private static let updateSignaturePolicy = CodeSignaturePolicy(

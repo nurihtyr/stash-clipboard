@@ -91,11 +91,11 @@ database is corrupt it's moved aside, never deleted.
 ## Install
 
 No Homebrew formula. Until a build is published on the
-[releases page](https://github.com/selinihtyr/stash-clipboard/releases), build
+[releases page](https://github.com/nurihtyr/stash-clipboard/releases), build
 it from source — after that, Stash keeps itself up to date (see Updating).
 
 ```bash
-git clone https://github.com/selinihtyr/stash-clipboard.git
+git clone https://github.com/nurihtyr/stash-clipboard.git
 cd stash-clipboard
 ./scripts/bundle.sh
 cp -R build/Stash.app /Applications/
