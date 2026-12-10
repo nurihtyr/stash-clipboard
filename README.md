@@ -90,9 +90,19 @@ database is corrupt it's moved aside, never deleted.
 
 ## Install
 
-No Homebrew formula. Until a build is published on the
-[releases page](https://github.com/nurihtyr/stash-clipboard/releases), build
-it from source — after that, Stash keeps itself up to date (see Updating).
+No Homebrew formula. Download `Stash.zip` from the
+[releases page](https://github.com/nurihtyr/stash-clipboard/releases), unzip it
+and drag `Stash.app` into `/Applications`. After that, Stash keeps itself up to
+date (see Updating).
+
+A build you **downloaded** is signed, but with a development certificate rather
+than a Developer ID, and it isn't notarized, so macOS refuses it on first launch
+("Apple could not verify…"). On macOS 15 and later the old right-click → **Open**
+trick no longer works: open **System Settings → Privacy & Security**, find the
+message about Stash, and click **Open Anyway**. You only do this once — updates
+Stash installs itself don't go through Gatekeeper again.
+
+### Building it yourself
 
 ```bash
 git clone https://github.com/nurihtyr/stash-clipboard.git
@@ -111,14 +121,6 @@ setting.
 
 A build you made yourself opens without any Gatekeeper prompt — the files never
 came from the internet, so they were never quarantined.
-
-A build you **downloaded** is a different story. Stash is signed, but with a
-development certificate rather than a Developer ID, and it isn't notarized, so
-macOS refuses it on first launch ("Apple could not verify…"). On macOS 15 and
-later the old right-click → **Open** trick no longer works: open **System
-Settings → Privacy & Security**, find the message about Stash, and click **Open
-Anyway**. You only do this once — updates Stash installs itself don't go
-through Gatekeeper again.
 
 ### Updating
 

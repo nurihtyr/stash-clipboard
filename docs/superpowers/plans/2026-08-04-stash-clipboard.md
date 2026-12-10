@@ -3154,7 +3154,7 @@ MIT
 
 - [ ] **Step 3: Write LICENSE and CHANGELOG**
 
-`LICENSE`: MIT metni, telif sahibi `Selin Göncü`, yıl `2026`.
+`LICENSE`: MIT metni, telif sahibi `Nur İhtiyar`, yıl `2026`.
 
 ```markdown
 # Changelog
